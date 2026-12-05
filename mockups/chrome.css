@@ -1,0 +1,23 @@
+/* Mockup-only chrome: the floating screen switcher and the phone frame. Neutral on purpose. */
+.mk-switch{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:999;display:flex;align-items:center;gap:2px;
+  background:#111c;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #fff3;border-radius:999px;padding:4px;
+  font:500 12px/1 system-ui,sans-serif;color:#eee;box-shadow:0 6px 24px #0008;white-space:nowrap;max-width:calc(100vw - 16px);overflow-x:auto}
+.mk-switch a,.mk-switch b{color:#ddd;text-decoration:none;padding:7px 11px;border-radius:999px}
+.mk-switch b{color:#fff;font-weight:700;border-left:1px solid #fff2;border-right:1px solid #fff2;border-radius:0}
+.mk-switch a:hover{background:#fff2}
+.mk-switch a[aria-current]{background:#fff;color:#111}
+.embed .mk-switch{display:none}
+.mk-phone-mode body{background:#1b1b1f!important}
+.mk-phone{display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 16px 80px;font:13px system-ui,sans-serif;color:#aaa;text-align:center}
+.mk-phone-in{width:414px;height:868px;max-width:100%;border-radius:46px;background:#000;padding:12px;box-shadow:0 0 0 2px #444,0 30px 80px #000a}
+.mk-phone iframe{width:390px;height:844px;max-width:100%;border:0;border-radius:34px;background:#000;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ch-wrap{position:relative}
+.ch-host{width:100%}
+.chart{display:block;touch-action:pan-y;outline:none}
+.chart:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ch-read{min-height:22px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.ch-cross line{stroke-dasharray:3 3}
+.ch-line.est{stroke-dasharray:5 4}
+img.ico{object-fit:contain;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

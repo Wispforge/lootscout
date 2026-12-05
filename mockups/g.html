@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>G · Atlas Night Split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="mockups/chrome.css">
+<link rel="stylesheet" href="mockups/night.css">
+<style>
+/* G · Atlas Night Split — a two-pane workspace: every farm in a compact ranked list on the left, and the
+   chart of the selected one always open on the right. Nothing slides over the list. */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(520px,40%);gap:22px;align-items:start}
+.top3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+/* F's hero card, trimmed: icon cluster and the big number share a row, two drops, a shorter spark */
+.top3 .hc{padding:15px 16px;gap:10px;cursor:pointer}
+.top3 .hc.sel{box-shadow:0 0 0 1px var(--gold2),0 18px 40px #000a}
+.top3 .hc h3{font-size:24px}
+.top3 .mid{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top3 .cluster{height:62px}.top3 .cluster span{width:50px;height:50px}.top3 .cluster span:first-child{width:60px;height:60px}
+.top3 .big{flex-direction:column;align-items:flex-end;gap:2px}.top3 .big .chg{font-size:32px}
+.top3 .hc .spark{height:40px}
+.top3 .hc{container-type:inline-size}
+.top3 .cluster{flex:none}
+.top3 .mid{flex-wrap:wrap}
+@container (max-width:340px){.top3 .cluster span:nth-child(4){display:none}.top3 .big .chg{font-size:28px}}
+.top3 .trio{padding-top:9px}
+.cl{background:#121215e6;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ch,.cr{display:grid;grid-template-columns:24px minmax(0,1fr) 120px repeat(3,64px) 112px;gap:12px;align-items:center;padding:8px 16px}
+.ch{font-size:10px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;background:#ffffff05;border-bottom:1px solid var(--line);padding-block:9px}
+.cr{border-top:1px solid var(--line);cursor:pointer;position:relative;transition:background .12s}
+.cr:first-of-type{border-top:0}
+.cr:hover{background:#ffffff07}
+.cr.sel{background:#d4b06a12}
+.cr.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.cr .k{font-size:12px;color:var(--gold2);font-weight:600}
+.cr .n{display:flex;align-items:center;gap:12px;min-width:0}
+.cr .n b{font:600 21px/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .stk>*{width:34px;height:34px;padding:3px;margin-right:-8px}
+.cr .sig{font-size:10.5px;padding:3px 9px}
+.side{position:sticky;top:70px;max-height:calc(100vh - 86px);overflow-y:auto;border-radius:var(--r);border:1px solid var(--gold2);background:linear-gradient(170deg,#18140f,#0f0f12 40%);padding:18px 20px;box-shadow:0 20px 50px #0008;scrollbar-width:thin}
+.side .pstats{grid-template-columns:repeat(6,minmax(0,1fr))}
+.side .tbl{background:#0d0d10}
+.kbd{font-size:11px;color:var(--mute)}.kbd kbd{font:600 10px var(--body);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--fg)}
+@media (min-width:1700px){.split{grid-template-columns:minmax(0,1fr) 760px}.ch,.cr{grid-template-columns:26px minmax(0,1fr) 150px repeat(3,68px) 116px}.cr .sp svg{width:150px}}
+@media (max-width:1100px){.split{grid-template-columns:1fr}.side{display:none}}
+@media (max-width:760px){
+  .top3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:2px 16px 6px;scrollbar-width:none}.top3 .hc{flex:0 0 84%;scroll-snap-align:start}
+  .ch{display:none}
+  .cr{grid-template-columns:minmax(0,1fr) repeat(3,56px);grid-template-areas:"n n sg sg" "sp d1 d3 d7";gap:6px 8px;padding:10px 12px}
+  .cr>.k{display:none}.cr>.n{grid-area:n}.cr>.sp{grid-area:sp;align-self:end}.cr>.d1{grid-area:d1}.cr>.d3{grid-area:d3}.cr>.d7{grid-area:d7}.cr>.sg{grid-area:sg;justify-self:end}
+  .cr>[data-l]::before{content:attr(data-l);display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+  .cr .sp svg{width:100%;max-width:130px;height:auto}
+  .cr .n b{white-space:normal;font-size:19px}.cr .stk>*{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="app"><div style="max-width:560px;margin:40px auto;padding:18px 22px;font:15px/1.55 system-ui,sans-serif;color:#eee;background:#1c1c1f;border:1px solid #555;border-radius:10px">Loading…<br><br>If this text stays, the page was opened as a file or a static preview, where its scripts cannot run. Open it through the local server instead: <b>http://localhost:8123/mockups/</b>, or double-click <b>mockups/open-mockups.cmd</b>.</div></div>
+<div id="scrim" class="scrim" hidden data-close></div>
+<aside id="panel" class="panel" role="dialog" hidden><div id="pbody"></div></aside>
+<script src="mockups/file-warning.js"></script>
+<script type="module">
+import { run, mountCharts } from "./mockups/shared.js";
+import { bar, pills, controls, footer, detailHtml, drawer, sig, stk, cluster, tops, nm, price, esc, pct, spark } from "./mockups/night.js";
+
+const wide = () => matchMedia("(min-width:1101px)").matches;
+let DD;
+function select(name) {
+  document.querySelectorAll(".cr,.top3 .hc").forEach(e => e.classList.toggle("sel", e.dataset.farm === name));
+}
+const M = {
+  overview(D) {
+    DD = D; const l = D.labels;
+    return bar() + `<main class="page wide">
+      <header class="intro"><div><h1>What's worth <em>farming</em> in Wraeclast</h1><p class="mute" style="margin-top:8px">Which farms' drops are gaining value, from hourly poe.ninja prices.</p></div>${pills(D)}</header>
+      <div class="toolbar"><p class="small mute">Prices updated ${D.updated} · <span class="kbd"><kbd>↑</kbd> <kbd>↓</kbd> move through farms</span></p>${controls()}</div>
+      <div class="split"><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div class="eyebrow">Best right now <span class="mute">by momentum, last ${l.long}</span></div>
+        <div class="top3">${D.rows.slice(0, 3).map((r, i) => `<article class="hc" data-farm="${esc(r.name)}"><div class="glow"></div>
+          <div class="top"><div><div class="rk">NO. ${i + 1}</div><h3>${esc(r.name)}</h3></div>${sig(r.sig)}</div>
+          <div class="mid">${cluster(r)}<div class="big">${pct(r.score)}<small>momentum</small></div></div>
+          <div class="drops">${tops(r, 2).map(x => `<div><span>${nm(x.c, x.it)}</span><span>${price(x.it.p)}</span></div>`).join("")}</div>
+          ${spark(r.idx, { w: 300, h: 40, label: r.name, trend: r.long })}
+          <div class="trio"><div><small>${l.short}</small>${pct(r.short)}</div><div><small>${l.mid}</small>${pct(r.mid)}</div><div><small>${l.long}</small>${pct(r.long)}</div></div></article>`).join("")}</div>
+        <div class="eyebrow">Every farm <span class="mute">${D.rows.length} farms</span></div>
+        <div class="cl" role="listbox" aria-label="Farms"><div class="ch"><span>#</span><span>Farm</span><span>Value, ${l.long}</span><span class="r">${l.short}</span><span class="r">${l.mid}</span><span class="r">${l.long}</span><span class="r">Signal</span></div>
+        ${D.rows.map((r, i) => `<div class="cr" role="option" tabindex="-1" data-farm="${esc(r.name)}"><span class="k">${i + 1}</span><span class="n">${stk(r, 3, 34)}<b>${esc(r.name)}</b></span><span class="sp">${spark(r.idx, { w: 110, h: 26, label: r.name, trend: r.long })}</span><span class="d1 r" data-l="${l.short}">${pct(r.short)}</span><span class="d3 r" data-l="${l.mid}">${pct(r.mid)}</span><span class="d7 r" data-l="${l.long}">${pct(r.long)}</span><span class="sg r">${sig(r.sig)}</span></div>`).join("")}</div>
+      </div><aside class="side" id="side" aria-live="polite"></aside></div></main>` + footer();
+  },
+  detail: (D, t) => detailHtml(D, t, { closable: !wide() }),
+  show(html, t) {
+    if (wide()) { const s = document.getElementById("side"); s.innerHTML = html; s.scrollTop = 0; }
+    else drawer.show(html);
+    if (t.type === "farm") select(t.row.name);
+  },
+  close: () => drawer.close(),
+  mount(D) {
+    // the right pane always shows something: the top farm until you pick another
+    if (wide() && !new URLSearchParams(location.search).get("screen")) { document.getElementById("side").innerHTML = detailHtml(D, { type: "farm", row: D.rows[0] }, { closable: false }); mountCharts(document.getElementById("side")); select(D.rows[0].name); }
+    document.addEventListener("keydown", ev => {
+      if (!/Arrow(Up|Down)/.test(ev.key) || ev.target.closest(".chart,select")) return;
+      const cur = document.querySelector(".cr.sel"), rows = [...document.querySelectorAll(".cr")];
+      const i = Math.max(0, Math.min(rows.length - 1, rows.indexOf(cur) + (ev.key === "ArrowDown" ? 1 : -1)));
+      ev.preventDefault(); rows[i].click(); rows[i].scrollIntoView({ block: "nearest" });
+    });
+  },
+};
+run({ letter: "G", name: "Atlas Night Split" }, M);
+</script>
+</body>
+</html>

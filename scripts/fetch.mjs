@@ -1,0 +1,255 @@
+// Pulls prices from poe.ninja and writes data/latest.json, an hourly history
+// snapshot and any missing item icons. Run by .github/workflows/fetch.yml.
+// Node 20+, no dependencies. See CLAUDE.md for the data layout.
+import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { bossItemNames, UNID } from "../js/bossdata.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const API = "https://poe.ninja/poe1/api";
+const CDN = "https://web.poecdn.com";
+// Identify the bot to poe.ninja and the trade site (GGG asks API users to): the site's URL and, if set,
+// a contact (repo variable FETCH_CONTACT). Only those servers see this, not visitors.
+const UA = `Mozilla/5.0 (compatible; lootscout-bot/1.0${process.env.SITE_URL ? "; +" + process.env.SITE_URL : ""}${process.env.FETCH_CONTACT ? "; contact: " + process.env.FETCH_CONTACT : ""})`;
+const GAP_MS = 1500;          // between poe.ninja requests
+const TRADE = "https://www.pathofexile.com/api/trade";
+const TRADE_SEARCH_GAP_MS = 12000; // trade search allows 30 per 5 min per IP: stay well under
+const TRADE_FETCH_GAP_MS = 2500;
+const ICON_GAP_MS = 150;      // between icon downloads (CDN)
+const ICON_LIMIT = Number(process.env.ICON_LIMIT ?? 600); // new icons per run
+
+// Farm categories: full detail, used by every tab today.
+export const EXCHANGE = ["Currency", "Fragment", "DivinationCard", "Essence", "Fossil", "Resonator", "DeliriumOrb", "Oil", "Thread", "Artifact", "Omen", "Tattoo", "Runegraft", "AllflameEmber", "Astrolabe", "EnshroudingCrystal", "Ducat"];
+export const STASH = ["Beast", "Map", "BlightedMap", "BlightRavagedMap", "UniqueMap", "Invitation", "Wombgift", "Corpse"];
+// Stored for later features. Kept slim: no duplicates by name are merged, variants kept.
+export const EXTRA = ["SkillGem", "UniqueWeapon", "UniqueArmour", "UniqueAccessory", "UniqueJewel", "UniqueFlask", "UniqueRelic", "ClusterJewel", "BaseType", "ForbiddenJewel", "ValdoMap", "IncursionTemple"];
+// Bosses tab only (js/bossdata.js): one row per name, the median of all mod variants.
+export const BOSS_ONLY = ["Viscera"];
+// Extra items below this many listings are dropped (thousands of 1-listing gem variants otherwise).
+const EXTRA_MIN_LISTINGS = 3;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let last = 0;
+async function polite(gap) { const wait = last + gap - Date.now(); if (wait > 0) await sleep(wait); last = Date.now(); }
+
+async function getJson(url, tries = 4) {
+  let err;
+  for (let i = 0; i < tries; i++) {
+    await polite(GAP_MS);
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+      if (res.ok) return await res.json();
+      err = new Error(`HTTP ${res.status}`);
+      if (res.status === 404 || res.status === 400) break; // no point retrying
+      const ra = Number(res.headers.get("retry-after"));
+      await sleep(ra > 0 ? ra * 1000 : 3000 * 3 ** i);
+    } catch (e) { err = e; await sleep(3000 * 3 ** i); }
+  }
+  throw err;
+}
+
+// Round to 4 significant digits to keep files small.
+const r4 = v => (v == null || !isFinite(v)) ? null : Number(Number(v).toPrecision(4));
+const r1 = v => (v == null || !isFinite(v)) ? null : Math.round(v * 10) / 10;
+const iconUrl = u => !u ? null : u.startsWith("http") ? u : CDN + u;
+
+function parseExchange(j) {
+  const items = new Map((j.items || []).map(i => [i.id, i]));
+  return (j.lines || []).map(l => {
+    const it = items.get(l.id) || {};
+    return { id: l.id, n: it.name || l.id, p: r4(l.primaryValue), v: Math.round(l.volumePrimaryValue || 0), s: (l.sparkline?.data || []).map(r1), icon: iconUrl(it.image) };
+  }).filter(x => x.p > 0);
+}
+/** Viscera: every mod is its own line; keep one row per name at the median price, listings summed. */
+function parseByNameMedian(j) {
+  const m = new Map();
+  for (const l of j.lines || []) if (l.chaosValue > 0) { const a = m.get(l.name) || { n: l.name, ps: [], v: 0, icon: iconUrl(l.icon) }; a.ps.push(l.chaosValue); a.v += l.listingCount || 0; m.set(l.name, a); }
+  return [...m.values()].map(a => { const ps = a.ps.sort((x, y) => x - y), k = ps.length >> 1; return { id: a.n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), n: a.n, p: r4(ps.length % 2 ? ps[k] : (ps[k - 1] + ps[k]) / 2), v: a.v, icon: a.icon }; });
+}
+
+/** The variant the Bosses tab prices: unlinked, uncorrupted, lowest gem level/quality, then most listed. */
+function bossVariant(list) {
+  const score = x => [x.lk ? 1 : 0, x.cor ? 1 : 0, x.gl ?? 0, x.gq ?? 0, -x.v];
+  return [...list].sort((a, b) => { const A = score(a), B = score(b); for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) return A[i] - B[i]; return 0; })[0];
+}
+
+function parseStash(j, mergeByName) {
+  const out = [];
+  const byName = new Map();
+  for (const l of j.lines || []) {
+    const x = { id: l.detailsId || String(l.id), n: l.name, p: r4(l.chaosValue), v: l.listingCount || 0, s: ((l.sparkLine || l.sparkline)?.data || []).map(r1), icon: iconUrl(l.icon) };
+    if (l.variant) x.var = l.variant;
+    if (l.baseType && l.baseType !== l.name && !mergeByName) x.base = l.baseType;
+    if (l.links) x.lk = l.links;
+    if (l.gemLevel != null) { x.gl = l.gemLevel; x.gq = l.gemQuality ?? 0; if (l.corrupted) x.cor = 1; }
+    if (!(x.p > 0)) continue;
+    if (mergeByName) { // farm categories: one row per name, keep the most listed variant
+      const old = byName.get(x.n);
+      if (!old || x.v > old.v) byName.set(x.n, x);
+    } else if (x.v >= EXTRA_MIN_LISTINGS) out.push(x);
+  }
+  return mergeByName ? [...byName.values()] : out;
+}
+
+/* ---- Unidentified prices (js/bossdata.js UNID) ----
+ * poe.ninja prices uniques identified; items sold unidentified (Forbidden Flame/Flesh, unique jewels)
+ * are priced here from the official trade site: search name + base, unidentified, instant buyout,
+ * cheapest first; price = median of the 3rd–10th cheapest listings (skips the lowest two, often
+ * price-fixers), in chaos via poe.ninja currency rates. One search at a time, 12 s apart, honouring
+ * Retry-After. On failure the previous unid price is kept (marked old) or the poe.ninja price stays.
+ * The row gets id "<id>-unid" so its history never mixes with identified prices. */
+async function tradeJson(url, body, gap) {
+  for (let i = 0; i < 3; i++) {
+    await polite(gap);
+    const res = await fetch(url, { method: body ? "POST" : "GET", headers: { "User-Agent": UA, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    if (res.ok) return res.json();
+    if (res.status !== 429 && res.status < 500) throw new Error(`HTTP ${res.status}`);
+    const ra = Number(res.headers.get("retry-after"));
+    if (ra > 120) throw new Error(`rate limited for ${ra} s`);
+    await sleep((ra > 0 ? ra : 20) * 1000);
+  }
+  throw new Error("trade site kept refusing");
+}
+async function unidPrices(boss, league, cats, prevBoss) {
+  const rate = Object.fromEntries((cats.Currency || []).map(x => [x.id, x.p])); rate.chaos = 1;
+  const want = UNID.map(n => { for (const c in boss) { const x = boss[c].find(r => r.n === n); if (x) return [c, x]; } return null; }).filter(Boolean);
+  let broken = null;
+  for (const [c, x] of want) {
+    const prev = (prevBoss[c] || []).find(r => r.id === x.id + "-unid");
+    try {
+      if (broken) throw broken;
+      if (!x.base) throw new Error("no base type");
+      const q = { query: { status: { option: "securable" }, name: x.n, type: x.base, filters: { misc_filters: { filters: { identified: { option: "false" } } } } }, sort: { price: "asc" } };
+      const s = await tradeJson(`${TRADE}/search/${encodeURIComponent(league)}`, q, TRADE_SEARCH_GAP_MS);
+      let ps = [];
+      if (s.result?.length) {
+        const f = await tradeJson(`${TRADE}/fetch/${s.result.slice(0, 10).join(",")}?query=${s.id}`, null, TRADE_FETCH_GAP_MS);
+        ps = (f.result || []).map(r => r?.listing?.price).filter(p => p && rate[p.currency] && p.amount > 0).map(p => p.amount * rate[p.currency]).sort((a, b) => a - b);
+      }
+      const use = ps.length >= 5 ? ps.slice(2) : ps;
+      if (!use.length) throw new Error("no unidentified listings");
+      const k = use.length >> 1, med = use.length % 2 ? use[k] : (use[k - 1] + use[k]) / 2;
+      Object.assign(x, { idp: x.p, id: x.id + "-unid", p: r4(med), v: s.total, unid: 1 });
+      delete x.s; // poe.ninja's sparkline is for the identified price
+      console.log(`  unid ${x.n}: ${x.p}c (${s.total} listed)`);
+    } catch (e) {
+      if (/HTTP 403|rate limited|refusing/.test(e.message)) broken = e; // stop asking for this run
+      console.warn(`  unid ${x.n}: ${e.message}${prev ? ", keeping previous" : ", identified price shown"}`);
+      if (prev) Object.assign(x, { idp: x.p, id: prev.id, p: prev.p, v: prev.v, unid: 1, old: 1 }), delete x.s;
+    }
+  }
+}
+
+async function exists(p) { try { await access(p); return true; } catch { return false; } }
+async function readJson(p, fallback) { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fallback; } }
+async function writeJson(p, obj) { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(obj)); }
+
+async function main() {
+  const started = new Date();
+  const idx = await getJson(`${API}/data/index-state`);
+  const lg = idx.economyLeagues[0];
+  const league = lg.name, slug = lg.url || league.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  console.log(`League: ${league} (${slug})`);
+
+  const prevLatest = await readJson(path.join(ROOT, "data/latest.json"), null);
+  const prevExtra = await readJson(path.join(ROOT, "data/extra.json"), null);
+  const same = x => x?.league === league;
+  const prev = { cats: { ...(same(prevExtra) ? prevExtra.cats : {}), ...(same(prevLatest) ? { ...prevLatest.boss, ...prevLatest.cats } : {}) } };
+  const cats = {}, failed = [];
+  const jobs = [...EXCHANGE.map(t => ["exchange", t]), ...STASH.map(t => ["stash", t]), ...EXTRA.map(t => ["extra", t]), ...BOSS_ONLY.map(t => ["boss", t])];
+  for (const [kind, t] of jobs) {
+    const L = encodeURIComponent(league);
+    const url = kind === "exchange" ? `${API}/economy/exchange/current/overview?league=${L}&type=${t}` : `${API}/economy/stash/current/item/overview?league=${L}&type=${t}`;
+    try {
+      const j = await getJson(url);
+      const list = kind === "exchange" ? parseExchange(j) : kind === "boss" ? parseByNameMedian(j) : parseStash(j, kind === "stash");
+      if (list.length) cats[t] = list;
+      console.log(`  ${t}: ${list.length}`);
+    } catch (e) {
+      failed.push(t);
+      console.warn(`  ${t}: FAILED (${e.message})`);
+      if (prev?.cats?.[t]) cats[t] = prev.cats[t]; // keep last good values
+    }
+  }
+  const divLine = (cats.Currency || []).find(i => i.id === "divine");
+  if (!divLine || failed.includes("Currency")) throw new Error("Currency did not load; nothing written.");
+
+  // ---- icons: download once, reference by file name ----
+  const iconsPath = path.join(ROOT, "data/icons.json");
+  const icons = await readJson(iconsPath, {});   // url -> file name
+  const want = [];
+  const order = [...EXCHANGE, ...STASH, ...BOSS_ONLY, ...EXTRA];
+  for (const t of order) for (const x of cats[t] || []) if (x.icon && !icons[x.icon] && !want.includes(x.icon)) want.push(x.icon);
+  let got = 0;
+  for (const u of want.slice(0, ICON_LIMIT)) {
+    const file = createHash("sha1").update(u).digest("hex").slice(0, 12) + ".png";
+    const dest = path.join(ROOT, "icons", file);
+    try {
+      if (!(await exists(dest))) {
+        await polite(ICON_GAP_MS);
+        const res = await fetch(u, { headers: { "User-Agent": UA } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await mkdir(path.dirname(dest), { recursive: true });
+        await writeFile(dest, Buffer.from(await res.arrayBuffer()));
+      }
+      icons[u] = file; got++;
+    } catch (e) { console.warn(`  icon failed ${u}: ${e.message}`); }
+  }
+  console.log(`Icons: ${got} new, ${Math.max(0, want.length - ICON_LIMIT)} left for later runs`);
+  await writeJson(iconsPath, icons);
+  for (const t in cats) for (const x of cats[t]) { const f = x.icon && icons[x.icon]; if (f) x.i = f.replace(/\.png$/, ""); delete x.icon; if (!x.s?.length) delete x.s; }
+
+  // ---- Bosses tab items that live outside the farm categories (uniques, gems, viscera): one row
+  // per name, kept in latest.json under "boss" and in the hourly history (small: ~100 rows). ----
+  // (divination cards share names with some uniques, e.g. Choking Guilt, so they never count here)
+  const farmNames = new Set([...EXCHANGE, ...STASH].filter(c => c !== "DivinationCard").flatMap(c => (cats[c] || []).map(x => x.n)));
+  const boss = {};
+  for (const n of bossItemNames()) {
+    if (farmNames.has(n)) continue;
+    for (const c of [...BOSS_ONLY, ...EXTRA]) {
+      const hits = (cats[c] || []).filter(x => x.n === n);
+      if (!hits.length) continue;
+      const x = bossVariant(hits);
+      (boss[c] ||= []).push({ id: x.id, n: x.n, p: x.p, v: x.v, ...(x.base ? { base: x.base } : {}), ...(x.s ? { s: x.s } : {}), ...(x.i ? { i: x.i } : {}) });
+      break;
+    }
+  }
+
+  await unidPrices(boss, league, cats, same(prevLatest) ? prevLatest.boss || {} : {});
+
+  // ---- latest.json (farm categories, committed) + extra.json (later features, deployed only) ----
+  const t = started.toISOString();
+  const pick = list => Object.fromEntries(Object.entries(cats).filter(([c]) => list.includes(c)));
+  await writeJson(path.join(ROOT, "data/latest.json"), { t, league, slug, div: divLine.p, failed, cats: pick([...EXCHANGE, ...STASH]), boss });
+  await writeJson(path.join(ROOT, "data/extra.json"), { t, league, slug, div: divLine.p, failed, cats: pick(EXTRA) });
+
+  // ---- hourly snapshot: id -> [chaos, volume or listings], farm categories only (the site loads
+  // these per time window, so they stay small). Extra categories once a day, at 00 UTC, in extra.json. ----
+  const day = t.slice(0, 10), hour = t.slice(11, 13);
+  const histSnap = list => {
+    const snap = { t, league, div: divLine.p, p: {} };
+    for (const c of list) for (const x of cats[c] || []) {
+      if (failed.includes(c)) continue; // do not record stale copies as history
+      snap.p[`${c}|${x.id}`] = [x.p, x.v];
+    }
+    return snap;
+  };
+  const histDir = path.join(ROOT, "data/history", slug);
+  const hourly = histSnap([...EXCHANGE, ...STASH]);
+  for (const c in boss) if (!failed.includes(c)) for (const x of boss[c]) if (!x.old) hourly.p[`${c}|${x.id}`] = [x.p, x.v];
+  await writeJson(path.join(histDir, day, `${hour}.json`), hourly);
+  if (hour === "00") await writeJson(path.join(histDir, day, "extra.json"), histSnap(EXTRA));
+  const indexPath = path.join(histDir, "index.json");
+  const index = await readJson(indexPath, { league, slug, snapshots: [] });
+  const key = `${day}/${hour}`;
+  index.snapshots = [...new Set([...index.snapshots, key])].sort();
+  await writeJson(indexPath, index);
+  const leagues = await readJson(path.join(ROOT, "data/history/leagues.json"), []);
+  if (!leagues.some(l => l.slug === slug)) { leagues.push({ league, slug, first: t }); await writeJson(path.join(ROOT, "data/history/leagues.json"), leagues); }
+
+  console.log(`Wrote latest.json and history ${slug}/${key}. Failed: ${failed.join(", ") || "none"}`);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

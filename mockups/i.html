@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>I · Atlas Night Heatmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="mockups/chrome.css">
+<link rel="stylesheet" href="mockups/night.css">
+<style>
+/* I · Atlas Night Heatmap — one matrix: farms down, measures across, each cell tinted by how strong the move
+   is (green up, red down, arrows always), so patterns across all farms show at a glance. Market on the side. */
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+.hm{background:#121215e6;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.hr,.hh{display:grid;grid-template-columns:28px minmax(180px,1.4fr) minmax(130px,1fr) repeat(4,minmax(76px,.55fr)) minmax(86px,.6fr) minmax(86px,.6fr) 118px;align-items:stretch}
+.hh{font-size:10px;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;background:#ffffff05;border-bottom:1px solid var(--line)}
+.hh>span{padding:10px 10px}
+.hr{border-top:1px solid #1c1b1f;cursor:pointer}
+.hr:hover{outline:1px solid var(--gold2);outline-offset:-1px;position:relative;z-index:1}
+.hr>span{padding:6px 10px;display:flex;align-items:center;min-width:0}
+.hr>.c{justify-content:flex-end;font-size:13px;border-left:1px solid #0a0a0c}
+.hr>.c .chg{color:var(--fg)}.hr>.c .chg i{opacity:.9}
+.hr .k{font-size:12px;color:var(--gold2);font-weight:600}
+.hr .n{gap:10px}.hr .n b{font:600 17px/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr .stk>*{width:24px;height:24px;padding:2px}
+.hr .sg{justify-content:flex-end}.hr .sig{font-size:10px;padding:3px 8px}
+.hr .sp svg{width:100%;height:26px}
+.hh .r{text-align:right}
+.scale{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--mute)}
+.scale i{display:block;width:160px;height:8px;border-radius:4px;background:linear-gradient(90deg,#f0625acc,#f0625a33 40%,#ffffff08 50%,#4fd08a33 60%,#4fd08acc)}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:70px}
+.box{background:#121215e6;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.box h3{font:600 20px/1.1 var(--display);margin:0}
+.box .spark{width:100%;height:56px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mute)}
+.mv{display:flex;flex-direction:column}
+.mv>div{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
+.mv>div:first-child{border-top:0}
+.mv .nmv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv .p{color:var(--mute)}
+.dist{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}
+.dist i{display:block}
+@media (max-width:1500px){.lay{grid-template-columns:minmax(0,1fr) 300px}.hr>.c-sup,.hh>.c-sup{display:none}.hr,.hh{grid-template-columns:28px minmax(170px,1.4fr) minmax(110px,1fr) repeat(4,minmax(70px,.55fr)) minmax(80px,.6fr) 112px}}
+@media (max-width:1180px){.lay{grid-template-columns:1fr}.side{position:static;display:grid;grid-template-columns:1fr 1fr}.hr>.c-sp,.hh>.c-sp{display:none}.hr,.hh{grid-template-columns:28px minmax(160px,1.4fr) repeat(4,minmax(64px,.55fr)) minmax(76px,.6fr) 112px}}
+@media (max-width:760px){
+  .side{grid-template-columns:1fr}
+  .hh{display:none}
+  .hr{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"n n n sg" "m a b c"}
+  .hr>.k,.hr>.c-bre{display:none}.hr>.n{grid-area:n;padding-top:9px}.hr>.sg{grid-area:sg;padding-top:9px}
+  .hr>.cm{grid-area:m}.hr>.c1{grid-area:a}.hr>.c2{grid-area:b}.hr>.c3{grid-area:c}
+  .hr>.c{flex-direction:column;align-items:flex-end;justify-content:center;border-left:0;border-top:2px solid #0a0a0c;padding:5px 8px}
+  .hr>.c::before{content:attr(data-l);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#ece6daaa}
+  .hr .n b{white-space:normal}
+}
+</style>
+</head>
+<body>
+<div id="app"><div style="max-width:560px;margin:40px auto;padding:18px 22px;font:15px/1.55 system-ui,sans-serif;color:#eee;background:#1c1c1f;border:1px solid #555;border-radius:10px">Loading…<br><br>If this text stays, the page was opened as a file or a static preview, where its scripts cannot run. Open it through the local server instead: <b>http://localhost:8123/mockups/</b>, or double-click <b>mockups/open-mockups.cmd</b>.</div></div>
+<div id="scrim" class="scrim" hidden data-close></div>
+<aside id="panel" class="panel" role="dialog" hidden><div id="pbody"></div></aside>
+<script src="mockups/file-warning.js"></script>
+<script type="module">
+import { run } from "./mockups/shared.js";
+import { bar, pills, controls, footer, detailHtml, drawer, sig, stk, esc, pct, price, spark, icon, nm, num } from "./mockups/night.js";
+
+/** Cell tint: alpha grows with |v| up to `full` (e.g. 25%), green up / red down, nothing inside ±1.5%. */
+const tint = (v, full = .25) => {
+  if (v == null || Math.abs(v) < .015) return "transparent";
+  const a = Math.min(1, Math.abs(v) / full) * .62 + .08;
+  return (v > 0 ? "rgba(79,208,138," : "rgba(240,98,90,") + a.toFixed(2) + ")";
+};
+const cell = (v, l, cls, full) => `<span class="c ${cls}" data-l="${l}" style="background:${tint(v, full)}">${pct(v)}</span>`;
+function movers(D) {
+  const seen = new Map();
+  for (const r of D.rows) for (const x of r.drops) if (x.it.p >= 5 && !seen.has(x.c + x.it.id)) seen.set(x.c + x.it.id, { ...x, farm: r.name });
+  return [...seen.values()].filter(x => x.ch.short != null).sort((a, b) => b.ch.short - a.ch.short);
+}
+const M = {
+  overview(D) {
+    const l = D.labels, mv = movers(D), up = mv.slice(0, 6), dn = mv.slice(-4).reverse();
+    const kinds = ["up", "warn", "flat", "down"], cnt = k => D.rows.filter(r => r.sig.k === k).length;
+    const colr = { up: "var(--up)", warn: "var(--warn)", flat: "var(--mute)", down: "var(--down)" };
+    const mvRow = x => `<div data-item="${esc(x.c + "|" + x.it.id)}" data-from-farm="${esc(x.farm)}">${icon(x.it, x.c, 20)}<span class="nmv">${nm(x.c, x.it)}</span><span class="p">${price(x.it.p)}</span>${pct(x.ch.short)}</div>`;
+    return bar() + `<main class="page wide">
+      <header class="intro"><div><h1>What's worth <em>farming</em> in Wraeclast</h1><p class="mute" style="margin-top:8px">Every farm against every measure. Brighter green means a stronger rise, brighter red a stronger fall.</p></div>${pills(D)}</header>
+      <div class="toolbar"><div class="scale"><span>▼ falling</span><i></i><span>rising ▲</span><span style="margin-left:8px">±1.5% is flat ◆</span></div>${controls()}</div>
+      <div class="lay"><div class="hm" role="table" aria-label="Farms by measure">
+        <div class="hh" role="row"><span>#</span><span>Farm</span><span class="c-sp">Value, ${l.long}</span><span class="r">Momentum</span><span class="r">${l.short}</span><span class="r">${l.mid}</span><span class="r">${l.long}</span><span class="r c-bre">Breadth</span><span class="r c-sup">Listings</span><span class="r">Signal</span></div>
+        ${D.rows.map((r, i) => `<div class="hr" role="row" data-farm="${esc(r.name)}">
+          <span class="k">${i + 1}</span><span class="n">${stk(r, 3, 24)}<b>${esc(r.name)}</b></span>
+          <span class="sp c-sp">${spark(r.idx, { w: 160, h: 26, label: r.name, trend: r.long, area: false })}</span>
+          ${cell(r.score, "Momentum", "cm", .15)}${cell(r.short, l.short, "c1", .1)}${cell(r.mid, l.mid, "c2", .2)}${cell(r.long, l.long, "c3", .35)}
+          <span class="c c-bre" style="background:rgba(212,176,106,${(r.breadth * .45).toFixed(2)})"><b>${Math.round(r.breadth * 100)}%</b></span>
+          <span class="c c-sup" style="background:${r.supply == null ? "transparent" : `rgba(212,176,106,${Math.min(.5, Math.abs(r.supply) * 1.6).toFixed(2)})`}">${r.supply == null ? '<span class="mute">–</span>' : `<span class="sup" style="color:var(--fg)"><i aria-hidden="true">${r.supply < -.015 ? "▼" : r.supply > .015 ? "▲" : "◆"}</i>${r.supply > 0 ? "+" : ""}${Math.round(r.supply * 100)}%</span>`}</span>
+          <span class="sg">${sig(r.sig)}</span></div>`).join("")}</div>
+        <aside class="side">
+          <div class="box"><div class="eyebrow">Market</div><h3>Typical farm item, ${l.long}</h3>${spark(D.marketSeries, { w: 300, h: 56, label: "market" })}
+            <div class="kv"><span>Change, ${l.long}</span>${pct(D.marketLong)}<span>Divine Orb</span><b>${num(D.div)}c</b><span>Items tracked</span><b>${D.items.toLocaleString("en-US")}</b></div></div>
+          <div class="box"><div class="eyebrow">Signals</div>
+            <div class="dist" aria-hidden="true">${kinds.map(k => `<i style="flex:${cnt(k)};background:${colr[k]}"></i>`).join("")}</div>
+            <div class="kv"><span>▲ Rising or early</span><b>${cnt("up")}</b><span>◆ Ran or spiked</span><b>${cnt("warn")}</b><span>◆ Steady</span><b>${cnt("flat")}</b><span>▼ Falling or fading</span><b>${cnt("down")}</b></div></div>
+          <div class="box"><div class="eyebrow">Drops moving most <span class="mute">${l.short}, ≥ 5c</span></div><div class="mv">${up.map(mvRow).join("")}</div>
+            <div class="eyebrow" style="margin-top:4px">Falling most</div><div class="mv">${dn.map(mvRow).join("")}</div></div>
+        </aside></div></main>` + footer();
+  },
+  detail: (D, t) => detailHtml(D, t),
+  show: html => drawer.show(html),
+  close: () => drawer.close(),
+};
+run({ letter: "I", name: "Atlas Night Heatmap" }, M);
+</script>
+</body>
+</html>

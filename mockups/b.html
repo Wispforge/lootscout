@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>B · Exchange Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockups/chrome.css">
+<style>
+/* B · Exchange Terminal — dense, keyboard-first, every number in a mono column. */
+:root{--bg:#050607;--p:#0b0d10;--p2:#11151a;--ln:#1e252d;--ln2:#2a333d;--fg:#d7dde4;--mute:#7b8794;--dim:#525c66;
+  --amber:#ffb000;--up:#26d07c;--down:#ff5a52;--flat:#8c99a6;--sel:#16202b;
+  --currency:#aa9e82;--unique:#af6025;--div:#0ebaff;--magic:#8888ff;--rare:#ffff77;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--cond:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.35 var(--mono);font-variant-numeric:tabular-nums}
+.chg{white-space:nowrap}.chg i{font-style:normal;font-size:.85em;margin-right:2px}
+.chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--flat)}
+.c-currency{color:var(--currency)}.c-unique{color:var(--unique)}.c-div{color:var(--div)}.c-magic{color:var(--magic)}.c-rare{color:var(--rare)}
+.cardglyph{display:inline-block;border:1px solid #2f6f99;background:#0a2233;border-radius:1px;flex:none}
+.shell{display:grid;grid-template-rows:auto auto auto 1fr auto;min-height:100vh}
+/* command bar */
+.cmd{display:flex;align-items:center;gap:14px;padding:6px 12px;background:#0d1014;border-bottom:1px solid var(--ln2);font-size:12px;white-space:nowrap;overflow:hidden}
+.cmd .brand{color:#000;background:var(--amber);font-weight:700;padding:2px 7px;letter-spacing:.06em}
+.cmd .path{color:var(--amber)}.cmd .path span{color:var(--mute)}
+.cmd .kv{color:var(--mute)}.cmd .kv b{color:var(--fg);font-weight:500}
+.cmd .r{margin-left:auto;display:flex;gap:14px}
+.live{color:var(--up)}.live::before{content:"●";margin-right:5px;animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.25}}
+/* ticker */
+.ticker{overflow:hidden;border-bottom:1px solid var(--ln);background:#07090b;font-size:12px;white-space:nowrap}
+.ticker div{display:inline-block;padding:5px 0;animation:tick 70s linear infinite}
+.ticker span{margin:0 18px;color:var(--mute)}.ticker b{color:var(--fg);font-weight:500;margin-right:6px}
+@keyframes tick{to{transform:translateX(-50%)}}
+/* fn keys */
+.fkeys{display:flex;gap:1px;background:var(--ln);border-bottom:1px solid var(--ln);overflow-x:auto;scrollbar-width:none}
+.fkeys button{font:500 12px var(--mono);background:var(--p);color:var(--mute);border:0;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.fkeys button b{color:var(--amber);margin-right:6px}
+.fkeys button[aria-selected=true]{background:var(--amber);color:#000}.fkeys button[aria-selected=true] b{color:#000}
+.fkeys .sp{flex:1;background:var(--p)}
+.fkeys .win{display:flex;background:var(--p)}.fkeys .win button{padding:7px 9px}
+/* main grid */
+.main{display:grid;grid-template-columns:1fr 380px;gap:1px;background:var(--ln);min-height:0}
+.pane{background:var(--p);min-width:0;display:flex;flex-direction:column}
+.ph{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-bottom:1px solid var(--ln);font:600 11px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--amber);background:#0d1115}
+.ph span{color:var(--mute);font-weight:400;letter-spacing:.04em;text-transform:none;font-family:var(--mono)}
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--ln);border-bottom:1px solid var(--ln)}
+.kpi{background:var(--p2);padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center}
+.kpi:hover{background:#18202a}
+.kpi .rk{grid-row:span 3;font:700 26px var(--mono);color:var(--amber);align-self:start;line-height:1}
+.kpi .nm{font:600 15px var(--cond);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .big{font:700 20px var(--mono);text-align:right;grid-row:span 2}
+.kpi .sub{font-size:11px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.kpi .spk{grid-column:2 / 4}
+.kpi .tags{grid-column:2 / 4;display:flex;gap:4px;align-items:center}
+/* table */
+.tw{overflow:auto;flex:1}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#0d1115;font:600 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ln2);white-space:nowrap;cursor:pointer}
+th.l,td.l{text-align:left}
+th[aria-sort]{color:var(--amber)}
+td{padding:3px 8px;border-bottom:1px solid #12171c;text-align:right;white-space:nowrap;height:30px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#0f151b}
+tbody tr:focus,tbody tr.sel{background:var(--sel);outline:none;box-shadow:inset 2px 0 0 var(--amber)}
+td.rk{color:var(--dim);width:28px}
+td.nm{font:500 14px var(--cond);color:var(--fg);max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.tg{display:inline-block;font:600 10px var(--cond);letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border:1px solid currentColor;border-radius:2px}
+.tg.up{color:var(--up)}.tg.down{color:var(--down)}.tg.warn{color:var(--amber)}.tg.flat{color:var(--flat)}
+.bar{display:inline-block;width:46px;height:6px;background:#1c232b;vertical-align:middle;margin-left:6px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--mute)}
+.ico{vertical-align:middle}
+.top1{display:inline-flex;align-items:center;gap:5px}
+.spark .sp-line{stroke-width:1.3}.spark.up .sp-line{stroke:var(--up)}.spark.down .sp-line{stroke:var(--down)}
+.spark .sp-area{opacity:.1}.spark.up .sp-area{fill:var(--up)}.spark.down .sp-area{fill:var(--down)}
+.spark.up .sp-dot{fill:var(--up)}.spark.down .sp-dot{fill:var(--down)}
+/* inspector */
+.ins{overflow:auto}
+.sec{padding:10px 12px;border-bottom:1px solid var(--ln)}
+.sec h3{margin:0 0 8px;font:600 11px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.kv2{display:grid;grid-template-columns:1fr auto;gap:3px 10px}.kv2 span{color:var(--mute)}.kv2 b{font-weight:500;text-align:right}
+.title{font:600 20px var(--cond);margin:0}
+.title small{display:block;font:400 12px var(--mono);color:var(--mute)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);border:1px solid var(--ln);margin-top:8px}
+.grid4 div{background:var(--p2);padding:6px 8px}.grid4 small{display:block;font:600 10px var(--cond);letter-spacing:.08em;color:var(--mute);text-transform:uppercase}.grid4 b{font-weight:500;font-size:14px}
+.ch-read{font-size:11px;color:var(--mute);padding:0 0 4px}.ch-read b{color:var(--fg);font-weight:500}
+.ch-grid{stroke:#151b21}.ch-ylab,.ch-xlab{fill:#5d6873;font:10px var(--mono)}
+.chart.up .ch-line{stroke:var(--up)}.chart.down .ch-line{stroke:var(--down)}.ch-line{stroke-width:1.5}
+.chart.up .ch-g0{stop-color:var(--up);stop-opacity:.18}.chart.down .ch-g0{stop-color:var(--down);stop-opacity:.18}.ch-g1{stop-opacity:0}
+.ch-base{stroke:var(--amber);stroke-dasharray:1 3;opacity:.6}.ch-vol{fill:#2a3a4c}.ch-cross line{stroke:var(--amber)}.ch-dot{fill:var(--bg);stroke:var(--amber);stroke-width:2}
+.dt td{height:26px;font-size:12px}.dt td.nm{font-size:13px;max-width:170px}
+.btn{font:500 12px var(--mono);background:none;border:1px solid var(--ln2);color:var(--amber);padding:3px 8px;cursor:pointer}
+.foot{display:flex;gap:18px;padding:5px 12px;border-top:1px solid var(--ln2);background:#0d1014;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden}
+.foot b{color:var(--amber);font-weight:500}
+.mono-note{font-size:11px;color:var(--dim);margin-top:6px}
+.mob{display:none}
+@media (max-width:1100px){.main{grid-template-columns:1fr}.ins{display:none}.ins.open{display:block;position:fixed;inset:0;z-index:40;background:var(--p)}.c-sup,.c-dr{display:none}}
+@media (max-width:640px){
+  .cmd .kv,.cmd .r .hide{display:none}
+  .kpis{grid-template-columns:1fr}.kpi:nth-child(n+2) .spk{display:none}
+  .c-opt{display:none}.mob{display:inline}
+  td{padding:4px 6px;height:auto}td.nm{white-space:normal;max-width:none;font-size:14px}
+  td.nm small{display:block;font:400 11px var(--mono);color:var(--mute)}
+  .foot{display:none}
+  .grid4{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"><div style="max-width:560px;margin:40px auto;padding:18px 22px;font:15px/1.55 system-ui,sans-serif;color:#eee;background:#1c1c1f;border:1px solid #555;border-radius:10px">Loading…<br><br>If this text stays, the page was opened as a file or a static preview, where its scripts cannot run. Open it through the local server instead: <b>http://localhost:8123/mockups/</b>, or double-click <b>mockups/open-mockups.cmd</b>.</div></div>
+<script src="mockups/file-warning.js"></script>
+<script type="module">
+import { run, pct, pctTxt, price, esc, icon, spark, chartHost, num, rarity, tradedText, dir, ARROW, mountCharts } from "./mockups/shared.js";
+const nm = (c, it) => `<span class="c-${rarity(c)}">${esc(it.n)}</span>`;
+const tag = s => `<span class="tg ${s.k}">${esc(s.t)}</span>`;
+const bar = v => `<span class="bar"><i style="width:${Math.round(v * 100)}%"></i></span>`;
+let D0;
+function marketPane(D) {
+  const l = D.labels, movers = D.rows.flatMap(r => r.drops.filter(x => x.it.p >= 5).map(x => ({ ...x, farm: r.name })));
+  const seen = new Set(), up = movers.sort((a, b) => b.ch.short - a.ch.short).filter(x => !seen.has(x.it.id) && seen.add(x.it.id)).slice(0, 8);
+  return `<div class="ph">Market <span>${esc(D.snap.league)} · SC</span></div>
+  <div class="sec"><div class="kv2"><span>DIVINE</span><b>${num(D.div)}c</b><span>MKT MEDIAN ${l.long}</span><b>${pct(D.marketLong)}</b><span>FARMS ▲ / ▼</span><b><span class="chg up">${D.rising}</span> / <span class="chg down">${D.falling}</span></b><span>ITEMS PRICED</span><b>${D.items.toLocaleString("en-US")}</b><span>LAST PULL</span><b>${D.updated}</b></div></div>
+  <div class="sec"><h3>Market median, ${l.long} (start = 100)</h3>${chartHost({ series: D.marketSeries, base: 100, h: 150, label: "Market median", fmt: v => v.toFixed(0) })}</div>
+  <div class="sec"><h3>Fastest drops, ${l.short} (≥5c)</h3><table class="dt"><tbody>${up.map(x => `<tr data-item="${esc(x.c + "|" + x.it.id)}"><td class="l nm">${icon(x.it, x.c, 16)} ${nm(x.c, x.it)}</td><td>${price(x.it.p)}</td><td>${pct(x.ch.short)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+const M = {
+  overview(D) {
+    D0 = D; const l = D.labels;
+    const tick = D.rows.map(r => `<span><b>${esc(r.name.toUpperCase())}</b>${pct(r.score)}</span>`).join("");
+    return `<div class="shell">
+    <div class="cmd"><span class="brand">WFL</span><span class="path">COVENS <span>▸</span> FARMS <span>▸</span> MOMENTUM</span><span class="kv">DIV <b>${num(D.div)}c</b></span><span class="kv">MKT ${l.long} ${pct(D.marketLong)}</span><span class="r"><span class="hide kv">PULL <b>${new Date(D.snap.t).toISOString().slice(11, 16)}Z</b></span><span class="live">LIVE</span></span></div>
+    <div class="ticker" aria-hidden="true"><div>${tick}${tick}</div></div>
+    <div class="fkeys" role="tablist"><button aria-selected="true"><b>F1</b>FARMS</button><button><b>F2</b>MOVERS</button><button><b>F3</b>BOSSES</button><button><b>F4</b>FLIPS</button><button><b>F5</b>ITEMS</button><span class="sp"></span><span class="win"><button>6H</button><button>24H</button><button aria-selected="true">7D</button><button>LGE</button></span></div>
+    <div class="main">
+      <section class="pane">
+        <div class="ph">Top momentum <span>${l.short}/${l.mid}/${l.long} vs market</span></div>
+        <div class="kpis">${D.rows.slice(0, 3).map((r, i) => `<div class="kpi" data-farm="${esc(r.name)}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="big">${pct(r.score)}</span><span class="sub"><span>${l.short} ${pct(r.short)}</span><span>${l.mid} ${pct(r.mid)}</span><span>${l.long} ${pct(r.long)}</span></span><span class="tags">${tag(r.sig)} ${r.top.map(x => icon(x.it, x.c, 18)).join("")}</span><span class="spk">${spark(r.idx, { w: 300, h: 30, label: r.name, trend: r.long, area: true })}</span></div>`).join("")}</div>
+        <div class="ph">All farms <span>${D.rows.length} rows · ↑↓ select · ⏎ open</span></div>
+        <div class="tw"><table id="ft"><thead><tr><th>#</th><th class="l">Farm</th><th class="l c-opt">Signal</th><th class="c-opt">${l.short}</th><th class="c-opt">${l.mid}</th><th class="c-opt">${l.long}</th><th aria-sort="descending">Mom ▼</th><th class="c-opt">Breadth</th><th class="c-opt c-sup">Supply</th><th class="c-opt c-dr">Drops</th><th class="c-opt">Index ${l.long}</th><th class="c-opt">Top drop</th></tr></thead>
+        <tbody>${D.rows.map((r, i) => { const t = r.top[0]; return `<tr tabindex="0" data-farm="${esc(r.name)}"><td class="rk">${String(i + 1).padStart(2, "0")}</td><td class="l nm">${esc(r.name)}<small class="mob">${esc(r.sig.t)} · ${l.long} ${pctTxt(r.long)} · ${ARROW[dir(r.long)]}</small></td><td class="l c-opt">${tag(r.sig)}</td><td class="c-opt">${pct(r.short)}</td><td class="c-opt">${pct(r.mid)}</td><td class="c-opt">${pct(r.long)}</td><td><b>${pct(r.score)}</b></td><td class="c-opt">${Math.round(r.breadth * 100)}%${bar(r.breadth)}</td><td class="c-opt c-sup">${r.supply == null ? '<span class="chg flat">–</span>' : pct(r.supply)}</td><td class="c-opt c-dr">${r.drops.length}</td><td class="c-opt">${spark(r.idx, { w: 96, h: 20, label: r.name, trend: r.long, dot: false })}</td><td class="c-opt">${t ? `<span class="top1">${icon(t.it, t.c, 18)}${price(t.it.p)}</span>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>
+      </section>
+      <aside class="pane ins" id="ins" data-detail-root>${marketPane(D)}</aside>
+    </div>
+    <div class="foot"><span><b>ESC</b> market</span><span><b>↑↓</b> move</span><span><b>⏎</b> inspect</span><span>Momentum = ½·${l.short} + ½·${l.mid}, basket-weighted, against the market median</span><span style="margin-left:auto">poe.ninja · not affiliated with GGG</span></div>
+    </div>`;
+  },
+  detail(D, t) {
+    const l = D.labels;
+    if (t.type === "farm") {
+      const r = t.row;
+      return `<div class="ph">Farm <button class="btn" data-close>ESC ✕</button></div>
+      <div class="sec"><p class="title">${esc(r.name)}<small>${r.drops.length} drops weighted · ${tag(r.sig)}</small></p>
+      <div class="grid4"><div><small>Mom</small><b>${pct(r.score)}</b></div><div><small>${l.short}</small><b>${pct(r.short)}</b></div><div><small>${l.mid}</small><b>${pct(r.mid)}</b></div><div><small>${l.long}</small><b>${pct(r.long)}</b></div></div></div>
+      <div class="sec"><h3>Drop value index · start = 100</h3>${chartHost({ series: r.idx, base: 100, h: 190, label: r.name + " index", fmt: v => v.toFixed(0) })}<p class="mono-note">dashed = daily sparkline (pre-history)</p></div>
+      <div class="sec"><h3>Basket · weight · ${l.long}</h3><table class="dt"><tbody>${r.drops.slice(0, 14).map(x => `<tr data-item="${esc(x.c + "|" + x.it.id)}" data-from-farm="${esc(r.name)}"><td class="l nm">${icon(x.it, x.c, 16)} ${nm(x.c, x.it)}</td><td>${price(x.it.p)}</td><td style="color:var(--mute)">${Math.round(x.share * 100)}%</td><td>${pct(x.ch.long)}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    const x = t.x, it = x.it;
+    return `<div class="ph">Item <button class="btn" data-close>ESC ✕</button></div>
+    <div class="sec">${t.from ? `<button class="btn" data-farm="${esc(t.from)}">◂ ${esc(t.from)}</button>` : ""}<p class="title" style="display:flex;gap:10px;align-items:center;margin-top:6px">${icon(it, x.c, 36)}<span>${nm(x.c, it)}<small>${esc(x.cat)} · ${tradedText(x)}${x.liquid ? "" : " · THIN"}</small></span></p>
+    <div class="grid4"><div><small>Price</small><b>${price(it.p)}</b></div><div><small>${l.short}</small><b>${pct(x.ch.short)}</b></div><div><small>${l.mid}</small><b>${pct(x.ch.mid)}</b></div><div><small>${l.long}</small><b>${pct(x.ch.long)}</b></div></div></div>
+    <div class="sec"><h3>Price (chaos) · ${x.stash ? "listings" : "chaos traded"}</h3>${x.s ? chartHost({ series: x.s, vols: x.vols, h: 220, label: it.n, fmt: v => price(v), volFmt: v => x.stash ? Math.round(v) + " listed" : num(v) + "c" }) : "<p>no series</p>"}</div>`;
+  },
+  show(html, t) { const ins = document.getElementById("ins"); ins.innerHTML = html; ins.classList.add("open"); document.querySelectorAll("#ft tr.sel").forEach(e => e.classList.remove("sel")); if (t.type === "farm") document.querySelector(`#ft tr[data-farm="${CSS.escape(t.row.name)}"]`)?.classList.add("sel"); },
+  close() { const ins = document.getElementById("ins"); ins.innerHTML = marketPane(D0); ins.classList.remove("open"); mountCharts(ins); },
+  mount() {
+    document.getElementById("ft").addEventListener("keydown", e => {
+      const tr = e.target.closest("tr"); if (!tr) return;
+      if (e.key === "ArrowDown") { tr.nextElementSibling?.focus(); e.preventDefault(); }
+      if (e.key === "ArrowUp") { tr.previousElementSibling?.focus(); e.preventDefault(); }
+      if (e.key === "Enter") tr.click();
+    });
+  },
+};
+run({ letter: "B", name: "Exchange Terminal" }, M);
+</script>
+</body>
+</html>

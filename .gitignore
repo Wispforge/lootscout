@@ -1,0 +1,5 @@
+data/extra.json
+node_modules/
+.claude/
+_site/
+_mockups/

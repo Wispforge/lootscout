@@ -1,0 +1,22 @@
+/* Layer on top of the live css/style.css for the Atlas Night variations: full-width layout and the
+   mockup chart/sparkline classes in Atlas Night colours. */
+.wide{max-width:none!important;padding-left:clamp(16px,2.4vw,44px)!important;padding-right:clamp(16px,2.4vw,44px)!important}
+.page{display:flex;flex-direction:column;gap:18px;padding-top:22px;padding-bottom:90px}
+footer.wide{margin:0;padding-top:16px;padding-bottom:80px}
+svg.chart{min-height:0;width:auto}
+.ch-read{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-height:40px;font-size:13px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#0d0d10;margin-bottom:8px;color:var(--mute)}
+.ch-read b{font-size:16px;color:var(--fg)}
+.ch-grid{stroke:var(--line);stroke-dasharray:2 4}.ch-base{stroke:var(--line2)}
+.ch-ylab,.ch-xlab{fill:var(--mute);font:11px var(--body);font-variant-numeric:tabular-nums}
+.ch-line{stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+.ch-g0{stop-color:var(--gold);stop-opacity:.22}.ch-g1{stop-color:var(--gold);stop-opacity:0}
+.ch-vol{fill:var(--gold2);opacity:.45}.ch-cross line{stroke:var(--gold2)}.ch-dot{fill:var(--bg);stroke:var(--gold);stroke-width:2}
+.spark .sp-line{stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.spark.up .sp-line{stroke:var(--up)}.spark.down .sp-line{stroke:var(--down)}
+.spark .sp-area{opacity:.16}.spark.up .sp-area{fill:var(--up)}.spark.down .sp-area{fill:var(--down)}
+.spark.up .sp-dot{fill:var(--up)}.spark.down .sp-dot{fill:var(--down)}
+.dwrap{display:flex;flex-direction:column;gap:14px}
+.pstats>div>.chg{font-size:15px}
+tr.go{cursor:pointer}
+.bar nav button{cursor:pointer}
+@media (max-width:760px){.page{padding-top:14px}}

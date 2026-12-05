@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design directions · Farm Ledger</title>
+<style>
+/* Neutral gallery so no direction gets a home advantage. */
+:root{--bg:#141416;--card:#1c1c1f;--line:#2c2c31;--fg:#ececef;--mute:#9a9aa3;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 24px 60px}
+h1{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 30px;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.thumb{position:relative;display:block;aspect-ratio:1280/800;overflow:hidden;background:#000;border-bottom:1px solid var(--line)}
+.thumb iframe{position:absolute;top:0;left:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none}
+.thumb:hover::after{content:"Open ▸";position:absolute;inset:0;display:grid;place-items:center;background:#0008;font-weight:600;font-size:18px}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h2{margin:0;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.body h2 span{font-size:13px;color:var(--mute);font-weight:500}
+.body p{margin:0;color:#c9c9cf;font-size:14px}
+.links{display:flex;gap:8px;margin-top:auto;padding-top:10px}
+.links a{color:var(--fg);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.links a:hover{background:#ffffff12}
+.links a.pri{background:#fff;color:#111;border-color:#fff}
+h3.sec{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:34px 0 14px;font-weight:600}
+h3.sec b{color:var(--fg)}
+.foot{margin-top:30px;color:var(--mute);font-size:13px}
+@media (max-width:420px){.grid{grid-template-columns:1fr}.wrap{padding:24px 16px 40px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Design directions for the Farm Ledger</h1>
+<p class="lead">Every mockup runs on the same live data (data/latest.json, the hourly history and the cached icons) and the site's real farm maths, so the numbers match. Each has three screens: overview, detail (with an interactive chart; click any farm or drop) and phone width.</p>
+<h3 class="sec"><b>Round 2</b> · Atlas Night, full width</h3>
+<div class="grid" id="grid2"></div>
+<h3 class="sec"><b>Round 1</b> · new looks</h3>
+<div class="grid" id="grid"><div style="max-width:560px;margin:40px auto;padding:18px 22px;font:15px/1.55 system-ui,sans-serif;color:#eee;background:#1c1c1f;border:1px solid #555;border-radius:10px">Loading…<br><br>If this text stays, the page was opened as a file or a static preview, where its scripts cannot run. Open it through the local server instead: <b>http://localhost:8123/mockups/</b>, or double-click <b>mockups/open-mockups.cmd</b>.</div></div>
+<p class="foot">Thumbnails are the live pages scaled down. Mockups only: the site itself is unchanged.</p>
+</div>
+<script src="file-warning.js"></script>
+<script>
+const D2 = [
+  ["f", "F", "Atlas Night Wide", "Closest to today", "The live design stretched edge to edge: five hero cards across, and a denser list that adds top drops, breadth and listings columns.", "The smallest change to ship. Rows are a fifth shorter and the page 16% shorter, but the hero still pushes the list down."],
+  ["g", "G", "Atlas Night Split", "Close variation", "A workspace: a compact ranked list on the left and the selected farm's chart always open on the right, so nothing slides over the list.", "15 farms plus a live chart above the fold at 1080p; ↑↓ keys step through farms. Phones fall back to today's drawer."],
+  ["h", "H", "Atlas Night Board", "Close variation", "Every farm as a small card, sorted into columns by what its prices are doing: starting to rise, rising, already ran, steady, losing value.", "Answers \"what should I run\" by column; 14 farms above the fold at 1080p, though it is the longest page of the five."],
+  ["i", "I", "Atlas Night Heatmap", "Bolder", "One matrix of farms by measures, each cell tinted by the strength of its move, with a market sidebar and the drops moving most.", "The densest: 19 farms above the fold at 1080p, best for spotting patterns. Less atmosphere, more spreadsheet."],
+  ["j", "J", "Night Constellation", "Boldest", "The farms as a star chart in the style of the Atlas passive tree: No. 1 burns at the centre, weaker farms orbit outward, the ranked list alongside.", "The most memorable and PoE-like; the map shows rank and direction, the list carries the numbers."],
+];
+const D = [
+  ["a", "A", "Stash & Tooltip", "In-game faithful", "The farms read like loot: bronze frames, stash tabs, and the top three as real item tooltips with prices as stack sizes.", "Instantly familiar to any PoE player, but it's the heaviest to scan."],
+  ["b", "B", "Exchange Terminal", "Data-first", "A trading terminal: every farm, signal, breadth and supply in one dense mono grid, with an inspector pane that never hides the list.", "Built for scanning 28 farms fast and keyboard use (↑↓ ⏎)."],
+  ["c", "C", "Vaal Glass", "Modern premium", "Frosted glass cards on a Vaal-red and Divine-gold glow, a bento hero for the top three, and a slide-over sheet for detail.", "Roomy and smooth, the most 'product'-looking, but shows the least per screen."],
+  ["d", "D", "Cartographer's Log", "Atlas map", "The Atlas as a hand-inked chart: every farm is a hex region coloured by momentum, with the strongest at the centre, plus a parchment logbook.", "The most distinctive and gives a whole-market picture at a glance. Light theme."],
+  ["e", "E", "Plain Ledger", "Clean minimal", "One ember accent, hairline rules, big tabular numbers. A one-sentence summary on top, and detail opens as its own page.", "The fastest to read and the easiest to maintain; also the least PoE-flavoured."],
+];
+const card = ([f, L, name, kind, p1, p2]) => `<article class="card">
+  <a class="thumb" href="${f}.html" aria-label="Open ${name}"><iframe src="${f}.html?embed=1" loading="lazy" tabindex="-1" title="${name} thumbnail" scrolling="no"></iframe></a>
+  <div class="body"><h2>${L} · ${name} <span>${kind}</span></h2><p>${p1}</p><p>${p2}</p>
+  <div class="links"><a class="pri" href="${f}.html">Overview</a><a href="${f}.html?screen=detail">Detail</a><a href="${f}.html?screen=phone">Phone</a></div></div></article>`;
+document.getElementById("grid2").innerHTML = D2.map(card).join("");
+document.getElementById("grid").innerHTML = D.map(card).join("");
+const fit = () => document.querySelectorAll(".thumb").forEach(t => t.querySelector("iframe").style.transform = `scale(${t.clientWidth / 1280})`);
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>

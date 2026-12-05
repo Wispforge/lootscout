@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>A · Stash &amp; Tooltip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockups/chrome.css">
+<style>
+/* A · Stash & Tooltip — the game's own UI language: bronze frames, stash grid, item tooltips. */
+:root{
+  --bg:#0b0907;--panel:#14110d;--panel2:#1b1712;--cell:#0f0d0a;--frame:#6b5636;--frame2:#3a2e1d;--frameHi:#b08d52;
+  --text:#c8c0b0;--label:#8a8275;--white:#f0ece4;--flavor:#af6025;--aug:#8888ff;
+  --up:#62d26f;--down:#ef5f4f;--flat:#a49c8c;
+  --currency:#aa9e82;--unique:#af6025;--div:#0ebaff;--gem:#1ba29b;--magic:#8888ff;--rare:#ffff77;--normal:#c8c8c8;
+  --sc:"Alegreya SC",Georgia,serif;--sans:"Alegreya Sans",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:15px/1.4 var(--sans);font-variant-numeric:tabular-nums lining-nums;
+  background:radial-gradient(1200px 600px at 50% -10%,#2a1c0e 0,transparent 60%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .42 0 0 0 0 .3 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),var(--bg);min-height:100vh}
+.chg{white-space:nowrap;font-weight:500}.chg i{font-style:normal;font-size:.78em;margin-right:3px}
+.chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--flat)}
+.c-currency{color:var(--currency)}.c-unique{color:var(--unique)}.c-div{color:var(--div)}.c-magic{color:var(--magic)}.c-rare{color:var(--rare)}
+.cardglyph{display:inline-block;border:1px solid #3d78a0;background:linear-gradient(#0d2c44,#06121c);border-radius:2px;flex:none}
+/* bronze frame used everywhere */
+.frame{position:relative;background:linear-gradient(#16120ddd,#0e0c09ee);border:1px solid var(--frame);box-shadow:0 0 0 1px #000,0 0 0 2px var(--frame2),inset 0 0 0 1px #000,inset 0 0 24px #000a}
+.frame::before,.frame::after{content:"";position:absolute;width:9px;height:9px;border:1px solid var(--frameHi);background:#2a2014;transform:rotate(45deg);top:-6px;left:-6px}
+.frame::after{left:auto;right:-6px}
+/* header */
+.top{max-width:1180px;margin:0 auto;padding:22px 20px 0;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.plaque{padding:10px 26px 9px;text-align:center}
+.plaque h1{margin:0;font:700 26px/1 var(--sc);color:#e2c88f;letter-spacing:.04em;text-shadow:0 0 12px #d4a04a44}
+.plaque p{margin:4px 0 0;font:500 12px var(--sc);color:var(--label);letter-spacing:.12em}
+.league{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.league span{color:var(--label)} .league b{color:var(--white);font-weight:500}
+/* stash tabs */
+.tabs{max-width:1180px;margin:18px auto 0;padding:0 20px;display:flex;gap:3px;overflow-x:auto;scrollbar-width:none}
+.tabs button{font:500 15px var(--sc);color:#9a8a6c;background:linear-gradient(#2a2116,#161009);border:1px solid var(--frame2);border-bottom:0;padding:8px 16px 6px;border-radius:5px 5px 0 0;white-space:nowrap;cursor:pointer}
+.tabs button[aria-selected=true]{color:#f3dca8;background:linear-gradient(#5a4526,#2a1f12);border-color:var(--frameHi)}
+main{max-width:1180px;margin:0 auto;padding:0 20px 90px}
+.board{padding:20px;border-top:2px solid var(--frameHi)}
+.legend{font-size:13px;color:var(--label);margin:0 0 16px}
+.legend em{color:var(--flavor)}
+/* tooltips (top 3) */
+.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:26px}
+.tip{background:#060504f2;border:1px solid #5d4a2c;box-shadow:0 0 0 1px #000,0 10px 30px #000c;text-align:center;cursor:pointer;transition:transform .15s,border-color .15s;display:flex;flex-direction:column}
+.tip:hover,.tip:focus-visible{transform:translateY(-2px);border-color:var(--frameHi);outline:none}
+.tip-h{position:relative;padding:9px 34px 7px;background:linear-gradient(90deg,#24190c,#46321a 30%,#46321a 70%,#24190c);border-bottom:1px solid #6b5636}
+.tip-h::before,.tip-h::after{content:"";position:absolute;top:50%;width:16px;height:16px;margin-top:-8px;border:1px solid var(--frameHi);transform:rotate(45deg);background:#1a120a;left:10px}
+.tip-h::after{left:auto;right:10px}
+.tip-h b{display:block;font:700 19px/1.1 var(--sc);color:#e8c27a}
+.tip-h small{display:block;font:500 13px var(--sc);color:#c9a465;margin-top:2px}
+.rank{position:absolute;top:-11px;left:50%;transform:translateX(-50%);font:700 12px var(--sc);color:#1a1209;background:linear-gradient(#f0d69c,#b08d52);padding:1px 9px;border-radius:2px}
+.tip-b{padding:10px 16px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
+.ln{font-size:15px;color:var(--label)} .ln b{color:var(--white);font-weight:500}
+.sep{height:1px;margin:8px 10px;background:linear-gradient(90deg,transparent,#8a6a3a,transparent)}
+.cells{display:flex;justify-content:center;gap:4px;margin:4px 0}
+.cell{position:relative;width:46px;height:46px;background:radial-gradient(#1d2a3a55,transparent 70%),#0a0f14;border:1px solid #26313d;display:grid;place-items:center}
+.cell .qty{position:absolute;top:1px;left:3px;font:700 11px var(--sans);color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.flavor{font-style:italic;color:var(--flavor);font-size:14px;margin-top:auto;padding-top:6px}
+.sig{display:inline-block;font:500 13px var(--sc);letter-spacing:.04em}
+.sig.up{color:var(--up)}.sig.down{color:var(--down)}.sig.warn{color:#e6b450}.sig.flat{color:var(--flat)}
+/* stash list */
+.stash{border:1px solid var(--frame);box-shadow:0 0 0 1px #000,0 0 0 2px var(--frame2);background:#0c0a08}
+.stash-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;background:linear-gradient(#2a2015,#17110a);border-bottom:1px solid var(--frame);font:500 15px var(--sc);color:#d8bb83}
+.stash-h span{font:400 13px var(--sans);color:var(--label)}
+table{width:100%;border-collapse:collapse}
+th{font:500 13px var(--sc);color:var(--label);text-align:right;padding:8px 10px;border-bottom:1px solid var(--frame2);letter-spacing:.04em;white-space:nowrap}
+th:nth-child(-n+2){text-align:left}
+td{padding:6px 10px;border-bottom:1px solid #1d1912;text-align:right;white-space:nowrap}
+tbody tr{cursor:pointer;background-image:linear-gradient(90deg,transparent,transparent)}
+tbody tr:nth-child(odd){background:#100d0a}
+tbody tr:hover{background:#21190f}
+td.n{color:var(--label);width:28px;text-align:center;font:500 13px var(--sc)}
+td.farm{text-align:left;width:40%}
+.fn{display:flex;align-items:center;gap:10px}
+.minis{display:flex;gap:2px}
+.minis span{width:28px;height:28px;background:#0a0f14;border:1px solid #232c36;display:grid;place-items:center}
+.fname b{display:block;font:500 16px/1.15 var(--sc);color:#e3d2b0}
+.fname small{font-size:13px}
+.spark .sp-line{stroke-width:1.6}.spark.up .sp-line{stroke:var(--up)}.spark.down .sp-line{stroke:var(--down)}
+.spark .sp-area{opacity:.14}.spark.up .sp-area{fill:var(--up)}.spark.down .sp-area{fill:var(--down)}
+.spark.up .sp-dot{fill:var(--up)}.spark.down .sp-dot{fill:var(--down)}
+.score{font:700 16px var(--sans)}
+.mob{display:none}
+/* detail = a big item tooltip over a dimmed screen */
+.veil{position:fixed;inset:0;background:#000b;z-index:50;display:grid;place-items:start center;overflow:auto;padding:40px 16px 80px}
+.veil[hidden]{display:none}
+.dt{width:min(760px,100%);text-align:left}
+.dt .tip-h b{font-size:24px}
+.dt .tip-b{padding:12px 20px 18px;text-align:center}
+.close{position:absolute;right:42px;top:50%;transform:translateY(-50%);background:none;border:0;color:#c9a465;font:700 20px var(--sc);cursor:pointer;padding:4px 8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
+.stats div{padding:6px 2px}.stats small{display:block;color:var(--label);font:500 12px var(--sc);letter-spacing:.06em}.stats b{font-size:18px;color:var(--white);font-weight:500}
+.inset{margin:10px 0 6px;padding:10px 10px 6px;background:#050403;border:1px solid #2c2418;text-align:left}
+.ch-read{font-size:14px;color:var(--label);margin:0 0 4px 4px}.ch-read b{color:var(--white);font-weight:500}
+.ch-grid{stroke:#2a2219}.ch-ylab,.ch-xlab{fill:#7d7362;font:12px var(--sans)}
+.ch-line{stroke:#e8c27a;stroke-width:2}.ch-base{stroke:#6b5636;stroke-dasharray:2 4}
+.ch-g0{stop-color:#e8c27a;stop-opacity:.25}.ch-g1{stop-color:#e8c27a;stop-opacity:0}
+.ch-vol{fill:#3b4a5c}.ch-cross line{stroke:#b08d52}.ch-dot{fill:#000;stroke:#e8c27a;stroke-width:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin-top:6px}
+.slot{position:relative;aspect-ratio:1;background:radial-gradient(#1d2a3a66,transparent 70%),#0a0f14;border:1px solid #26313d;display:grid;place-items:center;cursor:pointer}
+.slot:hover{border-color:#8888ff;box-shadow:inset 0 0 12px #8888ff55}
+.slot .qty{position:absolute;top:2px;left:4px;font:700 12px var(--sans);color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.slot .ar{position:absolute;bottom:1px;right:3px;font-size:11px}
+.slot .ar.up{color:var(--up)}.slot .ar.down{color:var(--down)}.slot .ar.flat{color:var(--flat)}
+.back{background:none;border:0;color:var(--aug);font:500 14px var(--sans);cursor:pointer;padding:0;margin-bottom:6px}
+.note{font-size:13px;color:var(--label);margin-top:10px}
+@media (max-width:900px){.tips{grid-template-columns:1fr 1fr}.tips .tip:nth-child(3){display:none}}
+@media (max-width:640px){
+  .frame::before{left:-4px}.frame::after{right:-4px}.board.frame::before,.board.frame::after{display:none}
+  .top{padding:14px 14px 0}.plaque{width:100%;padding:9px 12px}.plaque h1{font-size:22px}
+  .league{margin:0;gap:10px;font-size:13px;width:100%;justify-content:space-between}
+  .tabs{padding:0 14px}.tabs button{font-size:14px;padding:7px 11px 5px}
+  main{padding:0 0 80px}.board{padding:14px}
+  .tips{grid-template-columns:1fr;gap:18px}.tips .tip:nth-child(3){display:flex}
+  .tip .cells .cell{width:40px;height:40px}
+  .desk{display:none}.mob{display:block}
+  td{padding:7px 6px}td.n{display:none}td.farm{width:auto;white-space:normal}
+  .minis span:nth-child(n+2){display:none}
+  .fname small{display:block}
+  .dt .tip-b{padding:10px 12px 14px}.stats{grid-template-columns:1fr 1fr}.close{right:34px}
+  .veil{padding:12px 8px 80px}
+}
+</style>
+</head>
+<body>
+<div id="app"><div style="max-width:560px;margin:40px auto;padding:18px 22px;font:15px/1.55 system-ui,sans-serif;color:#eee;background:#1c1c1f;border:1px solid #555;border-radius:10px">Loading…<br><br>If this text stays, the page was opened as a file or a static preview, where its scripts cannot run. Open it through the local server instead: <b>http://localhost:8123/mockups/</b>, or double-click <b>mockups/open-mockups.cmd</b>.</div></div>
+<div class="veil" id="veil" hidden></div>
+<script src="mockups/file-warning.js"></script>
+<script type="module">
+import { run, pct, price, esc, icon, spark, chartHost, num, rarity, tradedText, dir, ARROW, priceParts } from "./mockups/shared.js";
+const L = () => window.__D.labels;
+const nm = (c, it) => `<span class="c-${rarity(c)}">${esc(it.n)}</span>`;
+const flavorFor = r => r.sig.k === "up" ? "Coin follows those who move first." : r.sig.k === "down" ? "What rises in Wraeclast must fall." : r.sig.k === "warn" ? "The crowd has already come and gone." : "Still waters. Patient profits.";
+const cell = (x, size = 46) => `<span class="cell" title="${esc(x.it.n)} — ${price(x.it.p)}">${icon(x.it, x.c, size - 12)}<span class="qty">${priceParts(x.it.p)[0]}</span></span>`;
+
+function tip(r, i) {
+  const l = L();
+  return `<article class="tip" tabindex="0" data-farm="${esc(r.name)}" role="button" aria-label="${esc(r.name)} details">
+    <header class="tip-h"><span class="rank">${i + 1}</span><b>${esc(r.name)}</b><small class="sig ${r.sig.k}">${esc(r.sig.t)}</small></header>
+    <div class="tip-b">
+      <div class="ln">Momentum: <b>${pct(r.score)}</b></div>
+      <div class="ln">${l.short}: ${pct(r.short)} &nbsp; ${l.mid}: ${pct(r.mid)} &nbsp; ${l.long}: ${pct(r.long)}</div>
+      <div class="ln">Breadth: <b>${Math.round(r.breadth * 100)}%</b> of drops rising</div>
+      <div class="sep"></div>
+      <div class="cells">${r.top.map(x => cell(x)).join("")}</div>
+      <div class="sep"></div>
+      ${spark(r.idx, { w: 220, h: 34, label: r.name, trend: r.long })}
+      <div class="flavor">${flavorFor(r)}</div>
+    </div></article>`;
+}
+function rowHtml(r, i) {
+  const l = L();
+  return `<tr data-farm="${esc(r.name)}" tabindex="0"><td class="n">${i + 1}</td>
+    <td class="farm"><div class="fn"><span class="minis">${r.top.slice(0, 3).map(x => `<span>${icon(x.it, x.c, 22)}</span>`).join("")}</span>
+    <span class="fname"><b>${esc(r.name)}</b><small class="sig ${r.sig.k}">${esc(r.sig.t)}</small><span class="mob"> · ${l.long} ${pct(r.long)}</span></span></div></td>
+    <td class="desk">${pct(r.short)}</td><td class="desk">${pct(r.mid)}</td><td class="desk">${pct(r.long)}</td>
+    <td class="desk">${spark(r.idx, { w: 120, h: 28, label: r.name, trend: r.long })}</td>
+    <td><span class="score">${pct(r.score)}</span></td></tr>`;
+}
+const M = {
+  overview(D) {
+    window.__D = D; const l = D.labels;
+    return `<header class="top"><div class="plaque frame"><h1>Wraeclast Farm Ledger</h1><p>${esc(D.snap.league)} League · Softcore Trade</p></div>
+      <div class="league"><div><span>Divine </span><b>${num(D.div)}c</b></div><div><span>Market ${l.long} </span>${pct(D.marketLong)}</div><div><span>Rising </span><b>${D.rising}</b><span> / ${D.rows.length}</span></div><div><span>Prices </span><b>${D.updated}</b></div></div></header>
+      <nav class="tabs" role="tablist"><button aria-selected="true">Farms</button><button>Movers</button><button>Bosses</button><button>Flips</button><button>All Items</button></nav>
+      <main><section class="board frame">
+        <p class="legend">Ranked by momentum over ${l.long}, against the market. Numbers in the corner of a cell are the item's price, like a stack size. <em>Click a farm to inspect it.</em></p>
+        <div class="tips">${D.rows.slice(0, 3).map(tip).join("")}</div>
+        <div class="stash"><div class="stash-h">All farms <span>${D.rows.length} farms · ${D.items.toLocaleString("en-US")} items priced</span></div>
+        <table><thead><tr><th class="desk">#</th><th>Farm</th><th class="desk">${l.short}</th><th class="desk">${l.mid}</th><th class="desk">${l.long}</th><th class="desk">Shape, ${l.long}</th><th>Momentum</th></tr></thead>
+        <tbody>${D.rows.map(rowHtml).join("")}</tbody></table></div>
+      </section></main>`;
+  },
+  detail(D, t) {
+    const l = D.labels;
+    if (t.type === "farm") {
+      const r = t.row;
+      return `<article class="tip dt" data-detail-root data-from="${esc(r.name)}"><header class="tip-h"><b>${esc(r.name)}</b><small class="sig ${r.sig.k}">${esc(r.sig.t)}</small><button class="close" data-close aria-label="Close">✕</button></header>
+        <div class="tip-b"><div class="stats"><div><small>Momentum</small><b>${pct(r.score)}</b></div><div><small>${l.short}</small><b>${pct(r.short)}</b></div><div><small>${l.mid}</small><b>${pct(r.mid)}</b></div><div><small>${l.long}</small><b>${pct(r.long)}</b></div></div>
+        <div class="ln">Breadth: <b>${Math.round(r.breadth * 100)}%</b> of weighted drops up over ${l.mid} · <b>${r.drops.length}</b> drops priced</div>
+        <div class="inset">${chartHost({ series: r.idx, base: 100, h: 230, label: r.name + " drop value index", fmt: v => v.toFixed(0) })}</div>
+        <div class="sep"></div><div class="ln" style="text-align:left">Heaviest drops — price in the corner, ${l.long} change bottom right</div>
+        <div class="grid">${r.drops.slice(0, 16).map(x => { const d = dir(x.ch.long); return `<span class="slot" data-item="${esc(x.c + "|" + x.it.id)}" title="${esc(x.it.n)} · ${price(x.it.p)} · ${Math.round(x.share * 100)}% of basket">${icon(x.it, x.c, 34)}<span class="qty">${priceParts(x.it.p)[0]}${priceParts(x.it.p)[1] === "div" ? "d" : ""}</span><span class="ar ${d}">${ARROW[d]}</span></span>`; }).join("")}</div>
+        ${r.f.note ? `<div class="flavor">${esc(r.f.note)}</div>` : ""}<p class="note">Index: weighted drop value against the market, start of window = 100. Dashed = daily sparkline (before hourly history).</p></div></article>`;
+    }
+    const x = t.x, it = x.it;
+    return `<article class="tip dt" data-detail-root data-from="${esc(t.from || "")}"><header class="tip-h"><b>${nm(x.c, it)}</b><small>${esc(x.cat)}</small><button class="close" data-close aria-label="Close">✕</button></header>
+      <div class="tip-b">${t.from ? `<button class="back" data-farm="${esc(t.from)}">◂ Back to ${esc(t.from)}</button>` : ""}
+      <div style="display:flex;justify-content:center;margin:4px 0 8px">${icon(it, x.c, 64)}</div>
+      <div class="ln">Price: <b>${price(it.p)}</b> &nbsp; ${x.stash ? "Listed" : "Traded"}: <b>${tradedText(x)}</b></div>
+      <div class="ln">${l.short}: ${pct(x.ch.short)} &nbsp; ${l.mid}: ${pct(x.ch.mid)} &nbsp; ${l.long}: ${pct(x.ch.long)} <span style="color:var(--aug)">(against the market)</span></div>
+      ${x.liquid ? "" : `<div class="ln" style="color:var(--down)">Thinly traded — not counted in farm scores</div>`}
+      <div class="inset">${x.s ? chartHost({ series: x.s, vols: x.vols, h: 230, label: it.n + " price", fmt: v => price(v), volFmt: v => x.stash ? Math.round(v) + " listed" : num(v) + "c traded" }) : "<p>Not enough history for a chart.</p>"}</div>
+      <p class="note">Chaos price; bars = ${x.stash ? "listings" : "chaos traded"} where hourly pulls exist.</p></div></article>`;
+  },
+  show(html) { const v = document.getElementById("veil"); v.innerHTML = html; v.hidden = false; },
+  close() { document.getElementById("veil").hidden = true; },
+  mount() { document.getElementById("veil").addEventListener("click", e => { if (e.target.id === "veil") M.close(); }); },
+};
+run({ letter: "A", name: "Stash & Tooltip" }, M);
+</script>
+</body>
+</html>

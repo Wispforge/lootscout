@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simplify · before / after · Farm Ledger</title>
+<style>
+/* Before = the live site at the last commit (a git worktree in .claude/worktrees/before, local only).
+   After = the working copy at the repo root. Both are real pages in iframes, so media queries are real. */
+:root{--bg:#141416;--card:#1c1c1f;--line:#2c2c31;--fg:#ececef;--mute:#9a9aa3;--gold:#d4b06a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{padding:28px 24px 60px;max-width:2200px;margin:auto}
+h1{font-size:26px;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:900px}
+h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:30px 0 12px;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.col h3{margin:0 0 8px;font-size:15px;display:flex;gap:10px;align-items:baseline}
+.col h3 span{color:var(--mute);font-weight:400;font-size:13px}
+.col h3 a{margin-left:auto;font-size:13px;color:var(--gold)}
+.frame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#000}
+.frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.phones{display:flex;gap:28px;flex-wrap:wrap}
+.phones .frame{width:390px;height:844px;border-radius:28px;border:8px solid #2a2a2e}
+.phones iframe{width:390px;height:844px}
+ul{margin:0;padding-left:20px;color:#d5d5da;max-width:1000px}
+li{margin:4px 0}
+b{color:#fff}
+@media (max-width:1100px){.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Simplify: before / after <span style="color:var(--mute);font-weight:400">· Farms tab</span></h1>
+  <p class="lead">Both sides are the real site running on today's data. <b>Before</b> is the last commit; <b>After</b> is the proposed change (not committed). Click around in either; open them full size with the links. The "New here?" hint shows until you press Got it (it is remembered for this browser).</p>
+
+  <h2>Desktop · 1440 × 900</h2>
+  <div class="pair">
+    <div class="col"><h3>Before <span>first visit: guide open, 6 chips, 4 dropdowns</span><a href="../../.claude/worktrees/before/index.html" target="_blank">open ↗</a></h3><div class="frame" data-w="1440" data-h="900"><iframe title="Before, desktop" src="../../.claude/worktrees/before/index.html"></iframe></div></div>
+    <div class="col"><h3>After <span>answer first, one control</span><a href="../../index.html" target="_blank">open ↗</a></h3><div class="frame" data-w="1440" data-h="900"><iframe title="After, desktop" src="../../index.html"></iframe></div></div>
+  </div>
+
+  <h2>Phone · 390 × 844</h2>
+  <div class="phones">
+    <div class="col"><h3>Before</h3><div class="frame"><iframe title="Before, phone" src="../../.claude/worktrees/before/index.html"></iframe></div></div>
+    <div class="col"><h3>After</h3><div class="frame"><iframe title="After, phone" src="../../index.html"></iframe></div></div>
+  </div>
+
+  <h2>What changes</h2>
+  <ul>
+    <li><b>Answer first.</b> Header is the heading, three chips (league, 1 Divine, "Updated 17 h ago ↻", which is also the refresh button), then straight to <b>Best farms right now</b>.</li>
+    <li><b>Each top farm says why</b> in one line: the drop that moved it most and how many drops went the same way, e.g. "Lightless Astrolabe up 23% vs the market over 24 hours · 2 of 2 drops rising".</li>
+    <li><b>One visible control:</b> Look back <b>24h / 3 days / 7 days</b> (3 days is new). Everything else is under <b>Options</b>: Show changes (vs the market / in divines / in chaos), Rank farms by, Compare with earlier prices, Other time range (6h … custom, still there), the market facts that were chips, and the data-coverage note.</li>
+    <li><b>Plain words:</b> Momentum → <b>Trend</b>; Against the market → <b>vs the market</b>; Compare with pull → <b>Compare with earlier prices</b> / "Since then"; Signal → <b>Status</b>; column headers "Last 3h / Last 10h / Last 24h"; badges: Early rise → <b>Rising early</b>, Already ran → <b>Already up a lot</b>, Sudden spike → <b>Sudden jump</b>, Supply drying → <b>Fewer for sale</b>, Fading → <b>Cooling off</b>, Steady → <b>Flat</b>. Every badge and term still has its tooltip.</li>
+    <li><b>Guide closed by default</b> behind a small <b>?</b>; first visit gets a two-line "New here?" hint with "Got it" (localStorage).</li>
+    <li><b>Each tab says what it is for</b>: the big heading and the line under it follow the tab (e.g. Flips: "Quick flips · Buy, combine or level, then sell…").</li>
+    <li><b>Phone:</b> the three top farms stack (no sideways carousel, no chart/3-column strip on the cards), controls fit on one row.</li>
+    <li><b>Next, after your OK:</b> merge Movers + All items into one <b>Prices</b> tab (a "What's moving / Search all items" switch), plain words on Bosses and Flips, check every tab on desktop and phone, push.</li>
+  </ul>
+</div>
+<script>
+// scale each desktop iframe to its column
+const fit = () => document.querySelectorAll(".frame[data-w]").forEach(f => {
+  const w = +f.dataset.w, h = +f.dataset.h, s = f.clientWidth / w, i = f.querySelector("iframe");
+  i.style.width = w + "px"; i.style.height = h + "px"; i.style.transform = `scale(${s})`; f.style.height = h * s + "px";
+});
+addEventListener("resize", fit); fit();
+</script>
+</body>
+</html>

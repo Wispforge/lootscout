@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LootScout · What's worth farming in Path of Exile</title>
+<meta name="description" content="Which Path of Exile farms' rewards are getting more valuable, from hourly poe.ninja prices.">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- Link previews (Discord, Reddit, X…). __SITE__ becomes the site's URL at deploy (.github/workflows/fetch.yml). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LootScout">
+<meta property="og:title" content="LootScout: what's worth farming right now">
+<meta property="og:description" content="Path of Exile farms ranked by how their drops' prices are moving, from hourly poe.ninja data. Plus movers, bosses, and recipe and gem flips.">
+<meta property="og:url" content="__SITE__/">
+<meta property="og:image" content="__SITE__/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LootScout: Path of Exile farms ranked by price momentum">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/alegreya-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="bar">
+  <div class="bar-in">
+    <a class="logo" href="./">LootScout</a>
+    <nav role="tablist" id="tabs" aria-label="Sections"></nav>
+  </div>
+</div>
+<main>
+  <h1 class="sr">LootScout</h1>
+  <div class="toolbar">
+    <div class="winrow">
+      <span class="wlbl" data-gl="window">Look back</span>
+      <div class="seg wseg" id="winseg" role="group" aria-label="Look back over"></div>
+      <p id="status" class="small mute" role="status"></p>
+    </div>
+    <div class="tools">
+      <div class="facts">
+        <span class="pills" id="stats" aria-label="Market summary"><span class="pill skel" style="width:110px"></span><span class="pill skel" style="width:96px"></span></span>
+        <button type="button" class="pill refresh" id="refresh" data-tip="Check for newer prices (a new pull lands about every hour)"><span class="rlbl">Updated</span> <b id="agetxt">…</b> <span class="ri" aria-hidden="true">↻</span></button>
+      </div>
+      <button type="button" class="optbtn" id="optbtn" aria-expanded="false" aria-controls="opts">Options <span aria-hidden="true">▾</span></button>
+      <button type="button" class="qbtn" id="guidebtn" aria-expanded="false" aria-controls="guide" aria-label="How to read this" data-tip="How to read this page">?</button>
+    </div>
+    <section class="opts" id="opts" aria-label="Options" hidden>
+      <label><span data-gl="unit">Show changes</span><select id="unit"><option value="rel">vs the market (recommended)</option><option value="div">in divines</option><option value="c">in chaos</option></select></label>
+      <label><span data-gl="momentum">Rank farms by</span><select id="sort"><option value="score">Trend</option></select></label>
+      <label><span data-gl="compare">Compare with earlier prices</span><select id="since"><option value="">Off</option></select></label>
+      <label><span data-gl="window">Other time range</span><select id="window"><option>24 hours</option></select></label>
+      <div class="custom" id="custom" hidden><label><span>Last</span><input id="cnum" type="number" min="1" max="2160" step="1" inputmode="numeric" aria-label="Custom window length"></label><label><span>&nbsp;</span><select id="cunit" aria-label="Custom window unit"><option value="h">hours</option><option value="d">days</option></select></label></div>
+      <div class="ofacts" id="mfacts"></div>
+      <p id="coverage" class="coverage small" hidden></p>
+    </section>
+  </div>
+  <div class="hint" id="hint" hidden>
+    <p><b>New here?</b> Farms at the top have loot that is gaining value faster than the rest of the market. It tracks prices, <span data-gl="profit">not profit per hour</span>. <span class="hlong">Hover or tap any underlined word, or press <b>?</b> (top right) for the guide.</span><span class="hshort">Tap underlined words or <b>?</b> for help.</span></p>
+    <button type="button" class="hintx" id="hintx" aria-label="Got it, hide this hint">Got it</button>
+  </div>
+  <section id="guide" class="guide" aria-label="How to read this" hidden></section>
+  <section id="view" aria-live="polite">
+    <div class="eyebrow">Best farms right now</div>
+    <div class="top3"><div class="hc skel" style="height:300px"></div><div class="hc skel"></div><div class="hc skel"></div></div>
+    <div class="eyebrow">Every farm</div>
+    <div class="list">
+      <div class="skel-row"><span class="skel"></span></div><div class="skel-row"><span class="skel"></span></div><div class="skel-row"><span class="skel"></span></div><div class="skel-row"><span class="skel"></span></div><div class="skel-row"><span class="skel"></span></div>
+    </div>
+  </section>
+</main>
+<footer class="small mute">
+  Price data from <a href="https://poe.ninja" rel="noopener">poe.ninja</a>, pulled hourly. This site is not affiliated with or endorsed by Grinding Gear Games. Item art © Grinding Gear Games.
+</footer>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="scrim" class="scrim" hidden></div>
+<aside id="panel" class="panel" role="dialog" aria-labelledby="ptitle" hidden><div id="pbody"></div></aside>
+</body>
+</html>
