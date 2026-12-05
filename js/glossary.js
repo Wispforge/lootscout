@@ -10,13 +10,11 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const L = () => state.tl?.labels || { short: "3h", mid: "10h", long: "24h" };
 
 const per = () => state.tl ? longH(state.tl.W) : "24 hours";
-const UNITW = { rel: "compared with the market", div: "in divines", c: "in chaos" };
 
 export const GLOSS = {
   window: () => ["Look back", `How far back to compare prices. The three change columns are the last ${L().short}, ${L().mid} and ${L().long}.`],
-  unit: () => ["Show changes", `<b>vs the market</b> (default) takes out the drift that moves every price at once, so 0% means "moved like everything else" and +10% means it beat the market by about 10%. <b>In divines</b> and <b>in chaos</b> show the plain price change.`],
-  rel: () => ["vs the market", `0% means it moved like the typical item; +10% means it beat the market by about 10%. Switch to plain chaos or divine changes under Options.`],
-  momentum: () => ["Trend", `The average of the last ${L().short} and ${L().mid} changes: what is moving right now. Farms are ranked by it unless you pick another order under Options.`],
+  changes: () => ["Price changes", `Every change is the plain chaos price: an item that went from 36c to 72c shows <b>+100%</b>, with <b>+36c</b> under it (a divine or more is shown in divines). For a farm it is the average change of its drops, weighted by how much they trade. When the whole market drifts (early in a league most prices fall), Options shows how the Divine Orb and the typical item moved, so you can tell a real riser from a tide that lifts everything.`],
+  momentum: () => ["Trend", `The average of the last ${L().short} and ${L().mid} changes: what is moving right now. Pick it under Options → Rank farms by.`],
   compare: () => ["Compare with earlier prices", "Adds a \"Since then\" column: the change since an earlier hourly price pull. Handy to see what moved since you last looked."],
   short: () => [`Last ${L().short}`, `Change over the last ${L().short}. For a farm: the average change of its drops, weighted by how much they trade.`],
   mid: () => [`Last ${L().mid}`, `Change over the last ${L().mid}. For a farm: the average change of its drops, weighted by how much they trade.`],
@@ -29,15 +27,14 @@ export const GLOSS = {
   thin: () => ["Rarely traded", "Under 200c a day on the exchange, or under 10 listings. Its price is easy to move, so it does not count in farm scores."],
   tight: () => ["Fewer for sale", "Listings fell 15% or more while the price rose less than 10%. Supply often dries up before a price rises."],
   few: () => ["Few items", "Fewer than three of this farm's drops trade enough to count, so one item drives its numbers."],
-  divine: () => ["Divine Orb in chaos", "How the Divine Orb's chaos price moved. When divines rise, chaos is worth less and chaos prices drift up across the board: that is what \"vs the market\" takes out."],
-  market: () => ["Typical item in chaos", "The median price change of every regularly traded farm item, in chaos. This is \"the market\" that changes are compared with by default."],
+  divine: () => ["Divine Orb in chaos", "How the Divine Orb's chaos price moved. If it rose 5%, an item that kept its chaos price lost about 5% in divines."],
+  market: () => ["Typical item in chaos", "The median price change of every regularly traded farm item, in chaos. If it is −10%, most loot got cheaper, so an item at −2% held up better than most."],
   since: () => ["Since then", "The change since the earlier prices picked under Options → Compare with earlier prices."],
   entryvs: () => ["Loot vs entry", `How the drops' prices moved compared with the entry cost over the last ${L().long}. Above 0: the loot got pricier relative to what it costs to fight the boss. (1 + loot change) ÷ (1 + entry change) − 1.`],
   asking: () => ["Asking prices", "poe.ninja prices are what sellers ask, not what items sold for, so profits here are ceilings."],
   profit: () => ["Not profit per hour", "Drop rates are not public, so this site cannot say how much a farm earns. It shows which farms' loot is getting more (or less) valuable."],
 };
 
-export { UNITW };
 
 /** ` data-gl="key"`: hover/tap explanation for a term. */
 export const gl = key => ` data-gl="${key}"`;
@@ -80,8 +77,8 @@ export function renderGuide() {
   const box = $("guide"); if (!box) return;
   const card = (key, extra = "", title) => { const [t, d] = entry(key); return `<div class="gcard"><h4>${esc(title || t)}</h4><p>${d}</p>${extra}</div>`; };
   box.innerHTML = `<div class="ghead"><div class="eyebrow">How to read this</div><button type="button" class="lnk gclose" aria-label="Hide the guide">Hide ✕</button></div>
-    <p class="glead">Every hour this site reads poe.ninja prices and checks <b>which farms' drops are getting more valuable</b>. A farm near the top has loot whose price is rising faster than the rest of the market. It is <b>not profit per hour</b>: drop rates are not public. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
-    <div class="ggrid">${card("rel")}${card("momentum")}${card("short", `<p class="mute small">Same for ${L().mid} and ${L().long}. Pick 24h, 3 days or 7 days at the top to look further back.</p>`, `${L().short} · ${L().mid} · ${L().long}`)}${card("supply")}${card("thin")}${card("asking")}</div>`;
+    <p class="glead">Every hour this site reads poe.ninja prices and checks <b>which farms' drops are getting more valuable</b>. A farm near the top has loot whose price rose the most over the time range picked at the top. It is <b>not profit per hour</b>: drop rates are not public. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
+    <div class="ggrid">${card("changes")}${card("momentum")}${card("short", `<p class="mute small">Same for ${L().mid} and ${L().long}. Pick 24h, 3 days or 7 days at the top to look further back.</p>`, `${L().short} · ${L().mid} · ${L().long}`)}${card("supply")}${card("thin")}${card("asking")}</div>`;
   box.querySelector(".gclose").onclick = () => toggleGuide(false);
 }
 export function toggleGuide(open) {

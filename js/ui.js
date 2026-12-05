@@ -20,6 +20,15 @@ export const pct = v => {
 };
 export const num = v => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toPrecision(2);
 export const price = c => c >= state.snap.div ? num(c / state.snap.div) + " div" : num(c) + "c";
+/** Signed chaos amount: "+36c", "−1.2 div" (a divine or more is shown in divines). */
+export const signedPrice = d => (d > 0 ? "+" : d < 0 ? "−" : "±") + price(Math.abs(d));
+/** How much a chaos series moved over a horizon ("short" | "mid" | "long"), as a small line under its %. */
+export function amt(s, k, tl = state.tl) {
+  if (!s) return "";
+  const i = k === "short" ? tl.iS : k === "mid" ? tl.iM : 0, d = s[tl.L] - s[i];
+  const alt = Math.abs(d) >= state.snap.div ? Math.round(Math.abs(d)) + "c" : (Math.abs(d) / state.snap.div * 100).toFixed(Math.abs(d) / state.snap.div < .1 ? 1 : 0) + "% of a divine";
+  return `<small class="amt" title="${d < 0 ? "Down" : "Up"} ${esc(price(Math.abs(d)))} (${alt}) per item">${signedPrice(d)}</small>`;
+}
 
 /** In-game name colour for a category. */
 export const rarity = c => c === "DivinationCard" ? "div" : c === "SkillGem" ? "gem" : /^Unique/.test(c) ? "unique"
@@ -105,10 +114,10 @@ export const unidTag = it => it?.unid ? `<span class="thin unid" tabindex="0" da
 /** sortId: see js/sort.js (lets a tab sort its full list by the clicked column before cutting it). */
 export function itemRows(list, sortId) {
   const since = !!state.compare, L = state.tl.labels;
-  return `<div class="tbl"><table${sortId ? ` data-sort-id="${esc(sortId)}"` : ""}><thead><tr><th>Item</th><th class="opt">Price</th><th class="opt"${gl("traded")}>Traded / listed</th><th${gl("short")}><span class="lw">Last </span>${L.short}</th><th${gl("mid")}><span class="lw">Last </span>${L.mid}</th><th${gl("long")}><span class="lw">Last </span>${L.long}</th>${since ? `<th${gl("since")}>Since then</th>` : ""}<th class="opt">Chart, ${L.long}</th></tr></thead><tbody>${list.map(x => {
+  return `<div class="tbl"><table${sortId ? ` data-sort-id="${esc(sortId)}"` : ""}><thead><tr><th>Item</th><th class="opt">Price</th><th class="opt"${gl("traded")}>Traded / listed</th><th${gl("short")}><span class="lw">Last </span>${L.short}</th><th${gl("mid")}><span class="lw">Last </span>${L.mid}</th><th${gl("long")}><span class="lw">Last </span>${L.long}</th>${since ? `<th${gl("since")}>Since then</th>` : ""}<th class="opt chc">Chart, ${L.long}</th></tr></thead><tbody>${list.map(x => {
     const ch = x.s ? changes(x.s) : {};
     const thin = !liquid(x.it, x.c), sp = supply(x.c, x.it);
     const key = esc(x.c + "|" + x.it.id);
-    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${thin ? '<span class="thin" data-gl="thin" tabindex="0">rarely traded</span>' : ""}${tightTag(sp)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : num(x.it.v || 0) + "c"}</td><td>${pct(ch.short)}</td><td>${pct(ch.mid)}</td><td>${pct(ch.long)}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt">${spark(x.s, x.it.n)}</td></tr>`;
+    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${thin ? '<span class="thin" data-gl="thin" tabindex="0">rarely traded</span>' : ""}${tightTag(sp)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : num(x.it.v || 0) + "c"}</td><td>${pct(ch.short)}${amt(x.s, "short")}</td><td>${pct(ch.mid)}${amt(x.s, "mid")}</td><td>${pct(ch.long)}${amt(x.s, "long")}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt chc">${spark(x.s, x.it.n, 220, 30, undefined, true)}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }

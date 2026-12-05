@@ -4,7 +4,8 @@
 import { BOSSES_DATA, SOURCES, VISCERA_SRC, dropsOf } from "../bossdata.js";
 import { state } from "../state.js";
 import { adjusted, changes, clamp, isStash, liquid } from "../metrics.js";
-import { esc, pct, price, icon, itemLink, spark, itemRows } from "../ui.js";
+import { esc, pct, price, amt, icon, spark, itemRows } from "../ui.js";
+import { registerPanel, openPanel, wireRows } from "../detail.js";
 import { clearSorts } from "../sort.js";
 import { gl } from "../glossary.js";
 
@@ -12,9 +13,6 @@ const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 
 const opts = { sort: read("bosses.sort") || "gap", tier: read("bosses.tier") || "all" };
-const openSet = new Set();
-let selBoss = null;   // wide screens: the boss shown in the right-hand pane
-const WIDE = matchMedia("(min-width:1101px)");
 const SORTS = { gap: "Loot vs entry (best first)", drops: "Loot price change", entry: "Entry price change", cost: "Entry cost", name: "Name" };
 const TIERS = { all: "All bosses", pinnacle: "Pinnacle", uber: "Uber", other: "Other" };
 
@@ -55,7 +53,6 @@ function compute(b) {
 }
 
 const srcLinks = keys => keys.map(k => SOURCES[k] ? `<a href="${esc(SOURCES[k].u)}" target="_blank" rel="noopener" title="${esc(SOURCES[k].t)}">${esc(SOURCES[k].t)}</a>` : esc(k)).join(" · ");
-const unitWord = () => state.unit === "c" ? "in chaos" : state.unit === "div" ? "in divines" : "vs the market";
 
 function gapText(r) {
   if (r.gap == null) return '<span class="mute">not enough history</span>';
@@ -68,8 +65,8 @@ function detail(r) {
   const priced = rows => rows.filter(x => x.it).sort((a, z) => z.it.p - a.it.p);
   return `<div class="detail">
     <div class="bgrid">
-      <div><small>Entry, ${L.long} ${unitWord()}</small><p>${r.es ? pct(r.ech.short) + ` <span class="mute">${L.short}</span> · ` + pct(r.ech.mid) + ` <span class="mute">${L.mid}</span> · ` + pct(r.ech.long) + ` <span class="mute">${L.long}</span>` : '<span class="mute">no history</span>'}</p>${b.entryNote ? `<p class="small mute">${esc(b.entryNote)}</p>` : ""}</div>
-      <div><small>Loot prices, ${L.long} ${unitWord()}</small><p>${r.di ? pct(r.dch.short) + ` <span class="mute">${L.short}</span> · ` + pct(r.dch.mid) + ` <span class="mute">${L.mid}</span> · ` + pct(r.dch.long) + ` <span class="mute">${L.long}</span>` : '<span class="mute">no regularly traded drops with history</span>'}</p></div>
+      <div><small>Entry price, last ${L.long}</small><p>${r.es ? pct(r.ech.short) + ` <span class="mute">${L.short}</span> · ` + pct(r.ech.mid) + ` <span class="mute">${L.mid}</span> · ` + pct(r.ech.long) + ` <span class="mute">${L.long}</span>` : '<span class="mute">no history</span>'}</p>${b.entryNote ? `<p class="small mute">${esc(b.entryNote)}</p>` : ""}</div>
+      <div><small>Loot prices, last ${L.long}</small><p>${r.di ? pct(r.dch.short) + ` <span class="mute">${L.short}</span> · ` + pct(r.dch.mid) + ` <span class="mute">${L.mid}</span> · ` + pct(r.dch.long) + ` <span class="mute">${L.long}</span>` : '<span class="mute">no regularly traded drops with history</span>'}</p></div>
       <label class="carry"><small>Solo carry price (your note)</small><input type="text" data-carry="${esc(b.id)}" value="${esc(carry)}" placeholder="e.g. 12 div per kill" maxlength="120" autocomplete="off"><span class="small mute">Saved in this browser only.</span></label>
     </div>
     <h4 class="sub">Entry</h4>${itemRows(r.entry.filter(e => e.it))}
@@ -92,67 +89,53 @@ const BOSS_TAB = {
     const key = { gap: r => r.gap, drops: r => r.dch.long, entry: r => r.ech.long, cost: r => r.cost }[opts.sort];
     rows.sort(key ? (a, z) => (key(z) ?? -Infinity) - (key(a) ?? -Infinity) : (a, z) => a.b.name.localeCompare(z.b.name));
     const sel = (id, map, cur, label) => `<label><span>${label}</span><select id="${id}">${Object.entries(map).map(([k, v]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
-    const wide = WIDE.matches;
-    if (!rows.some(r => r.b.id === selBoss)) selBoss = rows[0]?.b.id ?? null;
-    return `<div class="split"><div class="fmain"><div class="eyebrow">Bosses <span class="mute">loot vs entry, last ${L.long}, ${unitWord()}</span></div>
+    return `<div class="fmain"><div class="eyebrow">Bosses <span class="mute">loot vs entry, last ${L.long}</span><span class="kbd">click a boss for its entry and drops · <kbd>↑</kbd> <kbd>↓</kbd> next boss</span></div>
   <p class="lead"><b>Loot vs entry</b> above 0% means the boss's drops got pricier than what it costs to enter, so running it pays better than it did ${L.long} ago. Prices only: drop rates are not public, so this is not profit per kill. Pick a boss for every entry item and drop.</p>
   <div class="bctl controls">${sel("bsort", SORTS, opts.sort, "Sort by")}${sel("btier", TIERS, opts.tier, "Show")}</div>
-  <div class="list bev"><div class="lhead"><span>Boss</span><span class="r">Entry cost</span><span class="r">Entry, last ${L.long}</span><span class="r">Loot, last ${L.long}</span><span class="r"${gl("entryvs")}>Loot vs entry</span></div>
+  <div class="list bev"><div class="lhead"><span>Boss</span><span class="opt">Top drops</span><span class="r">Entry cost</span><span class="r">Entry, last ${L.long}</span><span class="r">Loot, last ${L.long}</span><span class="r"${gl("entryvs")}>Loot vs entry</span></div>
   ${rows.map(r => {
       const b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
       const carry = read("bossev.carry." + b.id);
-      const open = !wide && openSet.has(b.id);
-      return `<details class="farm${wide && b.id === selBoss ? " sel" : ""}" data-b="${esc(b.id)}"${open ? " open" : ""}><summary class="br">
-      <span class="n nm"><span class="stk">${top.map(t => icon(t.it, t.c, 34)).join("")}</span><span style="min-width:0"><b><span class="chev" aria-hidden="true">▶</span> ${esc(b.name)}</b><small><span class="tier ${b.tier}">${b.tier}</span>${top[0] ? ` · top drop ${esc(top[0].it.n)} ${price(top[0].it.p)}${top[0].it.unid ? " unid" : ""}` : ""}<span class="cnote">${carry ? " · carry: " + esc(carry) : ""}</span></small></span></span>
+      return `<div class="lr br" data-row="boss:${esc(b.id)}" role="button" tabindex="0" aria-label="${esc(b.name)}: open its entry and drops">
+      <span class="n nm"><span class="stk">${top.map(t => icon(t.it, t.c, 34)).join("")}</span><span style="min-width:0"><b>${esc(b.name)}</b><small><span class="tier ${b.tier}">${b.tier}</span><span class="cnote">${carry ? " · carry: " + esc(carry) : ""}</span></small></span></span>
+      <span class="td opt" data-v="${top[0] ? top[0].it.p : ""}">${top.slice(0, 2).map(t => `<span class="tdi">${icon(t.it, t.c, 20)}<span class="tdn">${esc(t.it.n)}</span><span class="tdp">${price(t.it.p)}${t.it.unid ? " unid" : ""}</span></span>`).join("") || '<span class="mute">–</span>'}</span>
       <span class="r" data-l="Entry cost">${r.cost != null ? price(r.cost) : '<span class="warn">not priced</span>'}<small>${r.entry.map(e => icon(e.it || {}, e.c, 16)).join("")}</small></span>
-      <span class="r sp" data-l="Entry, last ${L.long}">${pct(r.ech.long)}${spark(r.es, b.name + " entry", 110, 26, r.ech.long)}</span>
+      <span class="r sp" data-l="Entry, last ${L.long}"><span>${pct(r.ech.long)}${r.es ? amt(r.es, "long") : ""}</span>${spark(r.es, b.name + " entry", 110, 26, r.ech.long)}</span>
       <span class="r sp" data-l="Loot, last ${L.long}">${pct(r.dch.long)}${spark(r.di, b.name + " drop prices", 110, 26, r.dch.long)}</span>
-      <span class="r gap" data-l="Loot vs entry">${gapText(r)}</span>
-      </summary>${open ? detail(r) : ""}</details>`;
+      <span class="r gap" data-l="Loot vs entry">${gapText(r)}</span></div>`;
     }).join("")}</div>
-  <p class="small mute">Prices from poe.ninja: uniques at the unlinked, uncorrupted variant, except those sold unidentified (tagged <b>unid</b>: Forbidden Flame/Flesh and the unique jewels), priced from unidentified listings on the official trade site; gems at level 1, no quality; viscera at the median of their mod variants. Drop lists and sources: <code>js/bossdata.js</code>.</p></div>
-  <aside class="side" id="bside" aria-label="Selected boss" aria-live="polite"></aside></div>`;
+  <p class="small mute">Prices from poe.ninja: uniques at the unlinked, uncorrupted variant, except those sold unidentified (tagged <b>unid</b>: Forbidden Flame/Flesh and the unique jewels), priced from unidentified listings on the official trade site; gems at level 1, no quality; viscera at the median of their mod variants.</p></div>`;
   },
   mount(root) {
     const rerender = () => { root.innerHTML = this.render(); this.mount(root); };
     root.querySelector("#bsort").onchange = e => { opts.sort = e.target.value; store("bosses.sort", opts.sort); clearSorts(); rerender(); };
     root.querySelector("#btier").onchange = e => { opts.tier = e.target.value; store("bosses.tier", opts.tier); rerender(); };
-    root.querySelectorAll("details[data-b]").forEach(d => d.addEventListener("toggle", () => {
-      const id = d.dataset.b;
-      if (d.open) {
-        openSet.add(id);
-        if (!d.querySelector(".detail")) { d.insertAdjacentHTML("beforeend", detail(compute(BOSSES_DATA.find(x => x.id === id)))); bindCarry(d); }
-      } else openSet.delete(id);
+    // a boss opens in the detail drawer, like a farm (js/detail.js registerPanel below)
+    root.querySelectorAll(".bev [data-row]").forEach(el => el.addEventListener("click", ev => {
+      openPanel("boss", el.dataset.row.slice(5));
     }));
-    bindCarry(root);
-    // wide screens: a row shows its boss in the right-hand pane instead of opening under it
-    root.querySelectorAll("details[data-b] > summary").forEach(sm => sm.addEventListener("click", ev => {
-      if (!WIDE.matches) return;
-      ev.preventDefault();
-      selBoss = sm.parentElement.dataset.b;
-      root.querySelectorAll("details[data-b]").forEach(d => d.classList.toggle("sel", d.dataset.b === selBoss));
-      showBoss(root);
-    }));
-    if (WIDE.matches) showBoss(root);
+    wireRows(root);
   },
 };
 
-function showBoss(root) {
-  const side = root.querySelector("#bside"), b = BOSSES_DATA.find(x => x.id === selBoss);
-  if (!side || !b) return;
-  const r = compute(b), top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
-  side.innerHTML = `<header class="ph"><div class="pt"><span class="stk">${top.map(t => icon(t.it, t.c, 34)).join("")}</span><div><h2>${esc(b.name)}</h2><p class="small mute"><span class="tier ${b.tier}">${b.tier}</span> · entry now ${r.cost != null ? price(r.cost) : "not priced"} · loot vs entry ${r.gap != null ? pct(r.gap) : "–"}</p></div></div></header>${detail(r)}`;
-  side.scrollTop = 0;
-  bindCarry(side);
-}
-// crossing the breakpoint switches between the side pane and rows that open in place
-WIDE.addEventListener("change", () => { if (state.tab === "bossev" && state.tl) { const v = document.getElementById("view"), t = BOSS_TAB; v.innerHTML = t.render(); t.mount(v); } });
+registerPanel("boss", {
+  title: id => BOSSES_DATA.find(x => x.id === id)?.name || id,
+  exists: id => BOSSES_DATA.some(x => x.id === id),
+  render(id) {
+    const r = compute(BOSSES_DATA.find(x => x.id === id)), b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
+    return {
+      head: `<div class="pt"><span class="stk">${top.map(t => icon(t.it, t.c, 34)).join("")}</span><div><h2 id="ptitle" class="fname">${esc(b.name)}</h2><p class="small mute"><span class="tier ${b.tier}">${b.tier}</span> · entry now ${r.cost != null ? price(r.cost) : "not priced"} · loot vs entry ${r.gap != null ? pct(r.gap) : "–"}</p></div></div>`,
+      html: detail(r),
+    };
+  },
+  mount: el => bindCarry(el),
+});
 
 function bindCarry(el) {
   el.querySelectorAll("input[data-carry]").forEach(inp => inp.addEventListener("input", () => {
     const v = inp.value.trim();
     store("bossev.carry." + inp.dataset.carry, v);
-    const n = document.querySelector(`#view details[data-b="${CSS.escape(inp.dataset.carry)}"] .cnote`);
+    const n = document.querySelector(`#view [data-row="boss:${CSS.escape(inp.dataset.carry)}"] .cnote`);
     if (n) n.textContent = v ? " · carry: " + v : "";
   }));
 }

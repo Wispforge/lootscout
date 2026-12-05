@@ -7,7 +7,7 @@ import { state } from "./state.js";
 import { FARMS, LABEL } from "./config.js";
 import { basket, adjusted, changes, supply, isStash, liquid, byId, divSeries, find } from "./metrics.js";
 import { priceSeries, volSeries, agoText, fmtTime, longH } from "./timeline.js";
-import { $, esc, pct, num, price, icon, itemName, itemRows, supplyPct, tightTag } from "./ui.js";
+import { $, esc, pct, num, price, amt, icon, itemName, itemRows, supplyPct, tightTag } from "./ui.js";
 import { gl } from "./glossary.js";
 
 let cur = null, back = null, cunit = "c", lastFocus = null, chartData = null;
@@ -17,10 +17,15 @@ const dockSel = new Map();   // per tab: what its dock showed last, kept across 
 const DOCK_MQ = matchMedia("(min-width:1101px)");
 const docked = () => !!dock && dock.isConnected && DOCK_MQ.matches;
 const host = () => where === "dock" ? dock : $("pbody");
-const UNIT_WORD = { rel: "vs the market", div: "in divines", c: "in chaos" };
 
-export function openItem(c, id, fromFarm) { back = fromFarm || null; cur = { type: "item", c, id }; show(); }
+/** Other kinds of detail a tab can show in the same drawer (e.g. a boss): type → {title(id), exists(id),
+ *  render(id) → {head, html}, mount?(el)}. Their rows use data-row="<type>:<id>". */
+const PANELS = {};
+export const registerPanel = (type, p) => { PANELS[type] = p; };
+/** `from`: the farm or panel the item was opened from (shown as a back link). */
+export function openItem(c, id, from) { back = from || null; cur = { type: "item", c, id }; show(); }
 export function openFarm(name) { back = null; cur = { type: "farm", name }; show(); }
+export function openPanel(type, id) { back = null; cur = { type, id }; show(); }
 function hideDrawer() {
   $("panel").hidden = $("scrim").hidden = true;
   $("pbody").innerHTML = "";
@@ -40,8 +45,13 @@ export function closeDetail() {
 export function refreshDetail() { if (cur) render(); }
 
 /** A row's target: "Category|id" is an item, anything else a farm name. */
-const target = s => { const i = s.indexOf("|"); return i < 0 ? { type: "farm", name: s } : { type: "item", c: s.slice(0, i), id: s.slice(i + 1) }; };
-const exists = t => t.type === "farm" ? FARMS.some(f => f.name === t.name) : !!byId(t.c, t.id);
+const target = s => {
+  const p = /^(\w+):(.*)$/.exec(s); if (p && PANELS[p[1]]) return { type: p[1], id: p[2] };
+  const i = s.indexOf("|"); return i < 0 ? { type: "farm", name: s } : { type: "item", c: s.slice(0, i), id: s.slice(i + 1) };
+};
+const exists = t => t.type === "farm" ? FARMS.some(f => f.name === t.name) : t.type === "item" ? !!byId(t.c, t.id) : !!PANELS[t.type]?.exists(t.id);
+const keyOf = t => t.type === "farm" ? t.name : t.type === "item" ? t.c + "|" + t.id : t.type + ":" + t.id;
+const titleOf = t => t.type === "farm" ? t.name : t.type === "item" ? byId(t.c, t.id)?.n || t.id : PANELS[t.type]?.title(t.id) || t.id;
 
 /** Show the detail inside `el` on wide screens (null: drawer only). `key` names the tab, so each tab's dock
  *  shows what it showed last; else `fallback` ("Category|id" for an item, or a farm name). */
@@ -66,7 +76,7 @@ DOCK_MQ.addEventListener("change", syncDock);
 
 /** Rows a tab lists (`data-row` = "Category|id" or farm name), outside the dock itself. */
 const rows = () => [...document.querySelectorAll("#view [data-row]")].filter(e => !dock?.contains(e));
-const curKey = () => cur.type === "farm" ? cur.name : back || cur.c + "|" + cur.id;
+const curKey = () => keyOf(back || cur);
 /** Mark the row the dock shows. */
 function markRows() {
   const k = curKey();
@@ -143,6 +153,17 @@ function render() {
   const ds = divSeries();
   let head = "", stats = "", below = "", values, vol, volLabel, valFmt;
 
+  if (PANELS[cur.type]) {
+    const p = PANELS[cur.type];
+    if (!p.exists(cur.id)) { if (where === "drawer") closeDetail(); else body.innerHTML = ""; return; }
+    const { head: h, html } = p.render(cur.id);
+    body.innerHTML = `<header class="ph">${h}${closeBtn()}</header>${html}`;
+    chartData = null;
+    wire();
+    p.mount?.(body);
+    if (where === "dock") { dockSel.set(dockKey, { cur, back }); markRows(); } else if (lightDrawer()) markRows();
+    return;
+  }
   if (cur.type === "item") {
     const it = byId(cur.c, cur.id);
     if (!it) { if (where === "drawer") closeDetail(); else body.innerHTML = '<p class="mute">This item is not in the latest prices.</p>'; return; }
@@ -154,9 +175,9 @@ function render() {
     head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin" data-gl="thin" tabindex="0">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
     stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? num(it.p) + "c" : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
       + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : num(it.v || 0) + "c"}</b>`)
-      + stat("Last " + L.short, pct(ch.short), "short") + stat("Last " + L.mid, pct(ch.mid), "mid") + stat("Last " + L.long, pct(ch.long), "long")
+      + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long")
       + stat("For sale", sp ? (sp.ch != null ? `${supplyPct(sp.ch)} <span class="mute small">over ${sp.span} h</span>` : '<span class="mute small">needs hourly history</span>') : '<span class="mute small">no listing counts</span>', "supply");
-    below = `<p class="small mute">Changes above are ${UNIT_WORD[state.unit]}. ${isStash(cur.c)
+    below = `<p class="small mute">${isStash(cur.c)
       ? "For sale is the change in listings: when listings fall while the price holds, the price often follows."
       : "Currency-exchange items have no listing counts on poe.ninja, so there is no for-sale figure; the bars show chaos traded."}</p>`;
   } else {
@@ -178,12 +199,12 @@ function render() {
     const mover = [...r.used].sort((a, b) => b.ch.mid - a.ch.mid)[0];
     below = `${e ? `<p class="small">Entry per unit: <strong>${price(e.sum)}</strong>. ${e.text}</p>` : ""}${mover ? `<p class="small">Biggest riser over ${L.mid}: ${itemName(mover.c, mover.it)} ${pct(mover.ch.mid)}</p>` : ""}${r.since != null ? `<p class="small">Since then: ${pct(r.since)}</p>` : ""}
       <div class="eyebrow"><span${gl("weight")}>Biggest drops</span> <span class="mute">${top.length} of ${r.used.length}, by how much they trade</span></div>${itemRows(top)}
-      <p class="small mute">Chart: value of the farm's drops, start = 100. Changes above are ${UNIT_WORD[state.unit]}.${r.supply != null ? ` For sale is the listing change of its listed drops (${Math.round(r.supplyShare * 100)}% of the farm's weight).` : ""}</p>${f.note ? `<p class="small mute">${esc(f.note)}</p>` : ""}`;
+      <p class="small mute">Chart: value of the farm's drops, start = 100.${r.supply != null ? ` For sale is the listing change of its listed drops (${Math.round(r.supplyShare * 100)}% of the farm's weight).` : ""}</p>${f.note ? `<p class="small mute">${esc(f.note)}</p>` : ""}`;
   }
 
   const unitLabel = cur.type === "farm" ? (cunit === "div" ? "Index in divines" : "Index in chaos") : null;
   body.innerHTML = `<header class="ph">${head}${closeBtn()}</header>
-    ${back && cur.type === "item" ? `<button type="button" class="lnk backlnk" data-farm="${esc(back)}">← ${esc(back)}</button>` : ""}
+    ${back && cur.type === "item" ? `<button type="button" class="lnk backlnk" data-back>← ${esc(titleOf(back))}</button>` : ""}
     <div class="pstats">${stats}</div>
     <div class="ctl"><div class="seg" role="group" aria-label="Chart in"><button type="button" data-u="c" aria-pressed="${cunit === "c"}">Chaos</button><button type="button" data-u="div" aria-pressed="${cunit === "div"}">Divine</button></div>
       <span class="small mute">${unitLabel ? unitLabel + " · " : ""}last ${longH(tl.W)}</span></div>
@@ -196,7 +217,7 @@ function render() {
   wire();
   if (where === "dock") { dockSel.set(dockKey, { cur, back }); markRows(); }
   else if (lightDrawer()) markRows();
-  document.dispatchEvent(new CustomEvent("detailshown", { detail: { where, farm: cur.type === "farm" ? cur.name : back } }));
+  document.dispatchEvent(new CustomEvent("detailshown", { detail: { where, farm: (back || cur).type === "farm" ? (back || cur).name : null } }));
 }
 const closeBtn = () => where === "drawer" ? '<button class="x" aria-label="Close">✕</button>' : "";
 
@@ -204,8 +225,11 @@ function wire() {
   const body = host();
   const x = body.querySelector(".x"); if (x) x.onclick = closeDetail;
   body.querySelectorAll("[data-u]").forEach(b => b.onclick = () => { cunit = b.dataset.u; render(); });
-  if (cur?.type === "farm") body.querySelectorAll("[data-item]").forEach(b => b.addEventListener("click", ev => {
-    ev.stopPropagation(); const [c, id] = b.dataset.item.split("|"); openItem(c, id, cur.name);
+  const bk = body.querySelector("[data-back]");
+  if (bk) bk.onclick = () => { cur = back; back = null; render(); body.scrollTop = 0; (where === "drawer" ? $("panel") : body).scrollTop = 0; };
+  // an item inside a farm or boss opens with a link back to it
+  if (cur && cur.type !== "item") body.querySelectorAll("[data-item]").forEach(b => b.addEventListener("click", ev => {
+    ev.stopPropagation(); const i = b.dataset.item.indexOf("|"); openItem(b.dataset.item.slice(0, i), b.dataset.item.slice(i + 1), cur);
   }));
 }
 

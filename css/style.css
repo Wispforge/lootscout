@@ -59,7 +59,7 @@ main{margin:0 auto;padding:14px max(var(--gut),env(safe-area-inset-right)) 40px 
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .facts{margin-right:6px}
 .optbtn,.qbtn{min-height:36px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--fg);font-size:13px;font-weight:600;transition:border-color .2s,background .2s}
-.optbtn{padding:6px 14px}
+.optbtn{white-space:nowrap;padding:6px 14px}
 .optbtn span{color:var(--gold);font-size:11px;margin-left:2px;display:inline-block;transition:transform .2s}
 .optbtn.on span{transform:rotate(180deg)}
 .qbtn{width:36px;padding:0;color:var(--gold);font-size:15px;border-color:var(--gold2);background:#d4b06a12}
@@ -298,6 +298,9 @@ tbody tr:hover{background:#ffffff06}
 td.item{white-space:normal;min-width:180px}
 td.item>span{display:inline-flex;align-items:center;gap:9px}
 td .spark{margin-left:auto}
+td.chc,th.chc{width:24%;min-width:130px}
+td.chc .spark{display:block;width:100%;height:30px}
+td.item{width:30%}
 .mp{display:none}
 .detail .tbl{background:#0d0d10}
 
@@ -391,12 +394,24 @@ footer a{color:inherit}
 .bctl label>span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-left:2px}
 .psub{align-self:flex-start}
 .psub button{padding:6px 16px;font-size:13px;min-height:34px}
-.bev .br,.bev .lhead{display:grid;grid-template-columns:minmax(0,1.7fr) 96px 130px 130px 150px;gap:12px;align-items:center;padding:12px 18px}
+.bev .br,.bev .lhead{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr) 104px 150px 150px 150px;gap:18px;align-items:center;padding:12px 18px}
+.bev .br{border-top:1px solid var(--line);cursor:pointer;position:relative;transition:background .12s}
+.bev .lhead+.br{border-top:0}
+.bev .br>*{min-width:0}
+.bev .br:hover{background:#ffffff07}
+.bev .br.sel{background:#d4b06a12}
+.bev .br.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+.bev .td{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.bev .tdi{display:flex;align-items:center;gap:8px;min-width:0}
+.bev .tdn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bev .tdp{color:var(--mute);white-space:nowrap}
+@media (min-width:761px) and (max-width:1399px){.bev .br,.bev .lhead{grid-template-columns:minmax(0,1fr) 96px 140px 140px 140px}.bev .td{display:none}}
 .bev .gap .chg{font-size:15px;font-weight:600}
 .bev .gap small{display:block}
 .bev .r small .ico,.bev .r small .cardglyph{margin-left:2px}
 .sub{font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:6px 0 -2px}
 .bev .br small{display:block;color:var(--mute);font-size:11.5px}
+.amt{display:block;font-size:11.5px;color:var(--mute);font-weight:400;margin-top:1px;white-space:nowrap}
 .bev .br>.r small{margin-top:2px}
 .bev .sp{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .tier{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);border-radius:4px;padding:0 4px;color:var(--mute)}
@@ -410,7 +425,9 @@ footer a{color:inherit}
 @media (max-width:760px){
   .bev .br{grid-template-columns:1fr 1fr;grid-template-areas:none;padding:12px 14px;gap:8px 12px}
   .bev .lhead{display:none}
+  .bev .br>*{grid-area:auto}
   .bev .br>.n{grid-column:1/-1}
+  .bev .br>.td{display:none}
   .bev .br>.r{text-align:left}
   .bev .br>[data-l]::before{content:attr(data-l);display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
   .bev .sp{align-items:flex-start}
@@ -434,7 +451,13 @@ footer a{color:inherit}
 #view .flipsec .ar{font-style:normal;font-size:.68em;margin-right:3px;vertical-align:1px}
 #view .flipsec tr.fxrow>td{background:#0d0d10;white-space:normal;text-align:left;padding:12px}
 #view .flipsec h3.fh{font-family:var(--display);font-weight:600;font-size:22px;color:var(--gold);margin:14px 0 -2px;border-top:1px solid #2a2418;padding-top:14px}
-#view .flipsec h3.fh:first-child{border-top:0;padding-top:0;margin-top:0}
+#view .fsec{display:flex;flex-direction:column;gap:10px}
+#view .fsec[hidden]{display:none}
+#view #frec>.fsec:first-child h3.fh{border-top:0;padding-top:0;margin-top:0}
+.fshow{flex-wrap:wrap;align-self:flex-start;border-radius:18px}
+.fshow button{padding:6px 14px;font-size:13px;min-height:34px}
+.gemopt{display:contents}
+.gemopt[hidden]{display:none}
 #view .flipsec h3.fh .mute{font-family:var(--body);font-size:12px;font-weight:400;margin-left:8px}
 .flipx{display:flex;flex-direction:column;gap:8px;max-width:760px}
 .flipx th:last-child,.flipx td:last-child{text-align:left;white-space:normal}
@@ -451,13 +474,11 @@ td.item .lnk{font-size:14.5px;font-weight:500}
 .side .tbl td.opt .sup{display:block;font-size:12px}   /* listings change under the count, so the pane fits every column */
 .bev .nm b{font-size:21px}
 .bev .stk>*{width:34px;height:34px;margin-right:-8px}
-.bev details.sel>summary{background:#d4b06a12;box-shadow:inset 3px 0 var(--gold)}
-.side .detail{padding:0;animation:none}
-.side .bgrid{grid-template-columns:1fr 1fr}
+.side .detail,.panel .detail{padding:0;animation:none}
+.side .bgrid,.panel .bgrid{grid-template-columns:1fr 1fr}
 @media (max-width:760px){.bev .stk>*{width:30px;height:30px}.bev .nm b{font-size:19px}}
 .side .tbl th.opt:last-child,.side .tbl td.opt:last-child{display:none}
 #view:has(#frec){max-width:1500px}   /* Flips: wide profit tables, no side pane; keep rows readable */
-@media (min-width:1101px) and (max-width:1599px){.split .bev .br,.split .bev .lhead{grid-template-columns:minmax(200px,1fr) 78px 80px 80px 128px}.split .bev .sp svg{display:none}.bev .stk>*{width:30px;height:30px}}
 
 /* ---- explanations (js/glossary.js): dotted terms, tooltip, "How to read this" guide ---- */
 [data-gl],[data-tip]{cursor:help}

@@ -18,7 +18,10 @@ export const FLIP_VAAL = { same: .25, vaal: .25, up: .125, down: .125, qUp: .125
 const MINS = [3, 5, 10, 20, 50, 100];
 const ROUTES = { best: "Best route", level: "Level and sell", vaal: "Level and Vaal" };
 
+/** The section switcher: show every section, or just one. */
+const SHOW = { all: "Everything", combine: "Combine pieces", essence: "Essences", oil: "Oils", exceptional: "Exceptional gem Vaal", gems: "Gem levelling" };
 const opts = {
+  show: SHOW[read("flips.show")] ? read("flips.show") : "all",
   min: MINS.includes(Number(read("flips.min"))) ? Number(read("flips.min")) : 10,
   route: ROUTES[read("flips.route")] ? read("flips.route") : "best",
   q: "",
@@ -107,9 +110,9 @@ function exceptionalSection({ rows }) {
       <td class="opt" data-v="${r.vaalP}">${profitCell(r.vaalP)}<small class="mute">from ${price(r.buy.p)}</small></td></tr>
       ${open ? `<tr class="fxrow"><td colspan="7">${gemDetail(r)}</td></tr>` : ""}`;
   }).join("");
-  return `<h3 class="fh">Exceptional gem Vaal <span class="mute">a 12.5% shot at one more level</span></h3>
+  return `<section class="fsec" data-fs="exceptional"><h3 class="fh">Exceptional gem Vaal <span class="mute">a 12.5% shot at one more level</span></h3>
     <p class="lead">Enlighten, Empower and Enhance (and their Awakened versions, plus any other gem with a low level cap) gain a level on 1 Vaal Orb in 8, and a level above the normal maximum sells for many times the gem. <b>Vaal a bought gem</b> is the expected value of one Vaal Orb (${price(cur("vaal") ?? 0)}) on a gem bought at max level, minus the gem and the orb; <b>Level from 1</b> buys it at level 1 instead. A miss leaves a corrupted gem, valued at its own price. Every gem with ${opts.min}+ listings is shown, profitable or not.</p>
-    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th${gl("asking")}>Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th${gl("asking")}>Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 
 function gemSection({ rows, hidden }) {
@@ -196,9 +199,9 @@ function recipeTable(kind, title, sub, note) {
       <td class="opt" data-v="${r.A.it.v}">${vol(r.A)}</td>
       <td class="opt" data-v="${r.B.it.v}">${vol(r.B)}</td></tr>`).join("");
   const losers = all.length - list.length;
-  return `<h3 class="fh">${title} <span class="mute">${sub}</span></h3><p class="lead">${note}</p>
+  return `<section class="fsec" data-fs="${kind}"><h3 class="fh">${title} <span class="mute">${sub}</span></h3><p class="lead">${note}</p>
     <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th${gl("asking")}>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">Nothing profitable right now.</td></tr>`}</tbody></table></div>
-    <p class="small mute">${list.length} profitable, ranked by return${losers ? `; ${losers} more lose money and are hidden` : ""}. "Traded" is chaos traded on the currency exchange per day; a "thin" side is hard to fill in bulk.</p>`;
+    <p class="small mute">${list.length} profitable, ranked by return${losers ? `; ${losers} more lose money and are hidden` : ""}. "Traded" is chaos traded on the currency exchange per day; a "thin" side is hard to fill in bulk.</p></section>`;
 }
 
 function recipeSection() {
@@ -212,10 +215,10 @@ function recipeSection() {
 const sel = (id, map, cur, label) => `<label><span>${label}</span><select id="${id}">${Object.entries(map).map(([k, v]) => `<option value="${esc(k)}"${String(k) === String(cur) ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
 
 function section() {
-  if (extraErr) return `<p class="note">Could not load gem prices (data/extra.json): ${esc(extraErr)}</p>`;
-  if (!extra) return `<p class="small mute">Loading gem prices (a few MB)…</p>`;
+  if (extraErr) return `<section class="fsec" data-fs="gems exceptional"><p class="note">Could not load gem prices (data/extra.json): ${esc(extraErr)}</p></section>`;
+  if (!extra) return `<section class="fsec" data-fs="gems exceptional"><p class="small mute">Loading gem prices (a few MB)…</p></section>`;
   const data = gemRows();
-  return exceptionalSection(data) + `<h3 class="fh">All gems <span class="mute">level, then sell or Vaal</span></h3>` + gemSection(data);
+  return exceptionalSection(data) + `<section class="fsec" data-fs="gems"><h3 class="fh">Gem levelling <span class="mute">level, then sell or Vaal</span></h3>` + gemSection(data) + "</section>";
 }
 
 function startLoad() {
@@ -226,6 +229,14 @@ function startLoad() {
 function redraw() {
   const r = rootEl?.querySelector("#frec"); if (r) r.innerHTML = recipeSection();
   const el = rootEl?.querySelector("#flist"); if (el) el.innerHTML = section();
+  showSections();
+}
+/** Hide every section but the picked one (or none, for "Everything"); the gem settings only show for gem sections. */
+function showSections() {
+  if (!rootEl) return;
+  rootEl.querySelectorAll("[data-fs]").forEach(s => { s.hidden = opts.show !== "all" && !s.dataset.fs.split(" ").includes(opts.show); });
+  rootEl.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === opts.show));
+  rootEl.querySelectorAll(".gemopt").forEach(l => { l.hidden = opts.show !== "all" && opts.show !== "gems" && opts.show !== "exceptional"; });
 }
 
 export default {
@@ -234,12 +245,13 @@ export default {
   render() {
     startLoad();
     return `<div class="eyebrow">Flips <span class="mute">recipes and gems</span></div>
+      <div class="seg fshow" role="group" aria-label="Show">${Object.entries(SHOW).map(([k, v]) => `<button type="button" data-show="${k}" aria-pressed="${k === opts.show}">${esc(v)}</button>`).join("")}</div>
       <div class="bctl controls">
-        ${sel("froute", ROUTES, opts.route, "Profit from")}
-        ${sel("fmin", Object.fromEntries(MINS.map(m => [m, m + "+ listings"])), opts.min, "Min listings")}
+        <span class="gemopt">${sel("froute", ROUTES, opts.route, "Profit from")}</span>
+        <span class="gemopt">${sel("fmin", Object.fromEntries(MINS.map(m => [m, m + "+ listings"])), opts.min, "Min listings")}</span>
         <label><span>Search</span><input id="fq" type="search" placeholder="Item or gem name" value="${esc(opts.q)}" autocomplete="off"></label>
       </div><div id="frec" class="flipsec">${recipeSection()}</div><div id="flist" class="flipsec">${section()}</div>
-      <p class="small mute">Prices are poe.ninja asking prices${extra ? `, pulled ${ago(extra.t)}` : ""}: real sales land lower, so treat each profit as a ceiling. Gems whose level 1 or finished version has fewer than ${opts.min} listings are hidden (the "Min listings" setting; poe.ninja itself leaves out anything under 3). Prices only, no trend: the window and "Measure in" settings do not apply here.</p>`;
+      <p class="small mute">Prices are poe.ninja asking prices${extra ? `, pulled ${ago(extra.t)}` : ""}: real sales land lower, so treat each profit as a ceiling. Gems whose level 1 or finished version has fewer than ${opts.min} listings are hidden (the "Min listings" setting; poe.ninja itself leaves out anything under 3). Prices only, no trend: the time range does not apply here.</p>`;
   },
   mount(root) {
     rootEl = root;
@@ -249,6 +261,8 @@ export default {
     const q = root.querySelector("#fq");
     let tmr;
     q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => { opts.q = q.value.trim(); redraw(); }, 150); };
+    root.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { opts.show = b.dataset.show; store("flips.show", opts.show); showSections(); });
+    showSections();
     root.querySelector("#flist").addEventListener("click", e => {
       const b = e.target.closest("button.xp"); if (!b) return;
       const id = b.dataset.x; openRows.has(id) ? openRows.delete(id) : openRows.add(id);

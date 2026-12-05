@@ -58,7 +58,7 @@ function renderTabs() {
 /** "Sort by" names the three horizons of the current window, e.g. 3h / 10h / 24h. */
 function sortOptions() {
   const L = state.tl.labels;
-  $("sort").innerHTML = `<option value="score">Trend (recommended)</option><option value="short">Change, last ${L.short}</option><option value="mid">Change, last ${L.mid}</option><option value="long">Change, last ${L.long}</option>`;
+  $("sort").innerHTML = `<option value="long">Change, last ${L.long} (whole range)</option><option value="mid">Change, last ${L.mid}</option><option value="short">Change, last ${L.short}</option><option value="score">Trend (last ${L.short} and ${L.mid})</option>`;
   $("sort").value = state.sort;
 }
 
@@ -118,12 +118,12 @@ async function load(fresh) {
 }
 
 // ---- window picker: three buttons up front, every other window under Options ----
-const QUICK = ["24h", "3d", "7d"];
-const QUICK_LABEL = { "24h": "24h", "3d": "3 days", "7d": "7 days" };
+const QUICK = ["24h", "3d", "7d", "league"];
+const QUICK_LABEL = { "24h": "24h", "3d": "3 days", "7d": "7 days", league: "League start" };
 function windowButtons() {
   const k = state.window.k, other = !QUICK.includes(k) && WINDOWS.find(w => w.k === k);
   const label = other ? (k === "custom" ? "Last " + $("cnum").value + " " + ($("cunit").value === "d" ? "days" : "hours") : other.label) : "";
-  $("winseg").innerHTML = QUICK.map(q => `<button type="button" data-w="${q}" aria-pressed="${q === k}">${QUICK_LABEL[q]}</button>`).join("")
+  $("winseg").innerHTML = QUICK.map(q => `<button type="button" data-w="${q}" aria-pressed="${q === k}"${q === "league" ? ' data-tip="Everything since the league started"' : ""}>${QUICK_LABEL[q]}</button>`).join("")
     + (other ? `<button type="button" data-w="${esc(k)}" aria-pressed="true" class="wother" title="Change under Options">${esc(label)}</button>` : "");
   $("winseg").querySelectorAll("button").forEach(b => b.onclick = () => {
     if (b.classList.contains("wother")) { toggleOpts(true); return; }
@@ -187,7 +187,6 @@ windowControls();
 $("window").onchange = e => setWindow(e.target.value);
 $("cnum").onchange = setCustom;
 $("cunit").onchange = setCustom;
-$("unit").onchange = e => { state.unit = e.target.value; render(); refreshDetail(); };
 $("sort").onchange = e => { state.sort = e.target.value; clearSorts(); render(); };
 $("since").onchange = async e => {
   state.since = e.target.value;
