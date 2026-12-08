@@ -9,9 +9,10 @@ export const CORE = [...EX, ...ST];
 export const LABEL = { Currency: "Currency", Fragment: "Fragments", DivinationCard: "Div cards", Essence: "Essences", Fossil: "Fossils", Resonator: "Resonators", DeliriumOrb: "Delirium orbs", Oil: "Oils", Thread: "Threads", Artifact: "Artifacts", Omen: "Omens", Tattoo: "Tattoos", Runegraft: "Runegrafts", AllflameEmber: "Allflame embers", Astrolabe: "Astrolabes", EnshroudingCrystal: "Enshrouding crystals", Ducat: "Ducats", Beast: "Beasts", Map: "Maps", BlightedMap: "Blighted maps", BlightRavagedMap: "Blight-ravaged maps", UniqueMap: "Unique maps", Invitation: "Invitations", Wombgift: "Wombgifts", Corpse: "Corpses", SkillGem: "Skill gems", UniqueWeapon: "Unique weapons", UniqueArmour: "Unique armours", UniqueAccessory: "Unique accessories", UniqueJewel: "Unique jewels", UniqueFlask: "Unique flasks", UniqueRelic: "Unique relics", ClusterJewel: "Cluster jewels", BaseType: "Base types", ForbiddenJewel: "Forbidden jewels", ValdoMap: "Valdo maps", IncursionTemple: "Incursion temples" };
 
 /** League start (ISO time) per poe.ninja slug, for the "Since league start" window. poe.ninja does not
- *  publish it; without an entry the window covers everything on record (hourly history, else 7 days). */
+ *  publish it; GGG's league list does (startAt of https://api.pathofexile.com/leagues?type=main).
+ *  Without an entry the window covers everything on record (hourly history, else 7 days). */
 export const LEAGUE_START = {
-  // covens: "2026-11-21T20:00:00Z",
+  covens: "2026-11-13T19:00:00Z",   // GGG league API, checked 2026-12-08
 };
 
 /* Drop lists are editorial assumptions. [category, name regex]. inputs: [category, name, qty] */

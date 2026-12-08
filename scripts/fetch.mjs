@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bossItemNames, UNID } from "../js/bossdata.js";
+import { WATCH } from "../js/investdata.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const API = "https://poe.ninja/poe1/api";
@@ -215,6 +216,15 @@ async function main() {
       (boss[c] ||= []).push({ id: x.id, n: x.n, p: x.p, v: x.v, ...(x.base ? { base: x.base } : {}), ...(x.s ? { s: x.s } : {}), ...(x.i ? { i: x.i } : {}) });
       break;
     }
+  }
+
+  // Investments tab: watched uniques/gems outside the farm categories, at the exact variant it watches
+  // (js/investdata.js `live`), so the tab needs no extra.json and they get hourly history.
+  for (const w of WATCH) {
+    const [c, id] = w.live.split("|");
+    if (!EXTRA.includes(c) || boss[c]?.some(x => x.id === id)) continue;
+    const x = (cats[c] || []).find(r => r.id === id);
+    if (x) (boss[c] ||= []).push({ id: x.id, n: x.n, p: x.p, v: x.v, ...(x.s ? { s: x.s } : {}), ...(x.i ? { i: x.i } : {}) });
   }
 
   await unidPrices(boss, league, cats, same(prevLatest) ? prevLatest.boss || {} : {});

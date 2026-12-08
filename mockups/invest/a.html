@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>A · The ledger · Investments</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="mockups/invest/invest.css">
+<style>
+/* A · The ledger. Site-native: the watch list as rows like Farms and Prices, grouped by what to do with the
+   item; one row opens its band chart in place. The planner sits beside the list; the backtest closes the page. */
+.verdict{font:500 clamp(20px,2.2vw,27px)/1.3 var(--display);max-width:62ch;color:var(--fg)}
+.verdict .mute{font:14px/1.5 var(--body);display:block;margin-top:6px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+.grp{margin:0 0 22px}
+.grp h2{font:600 21px/1.2 var(--display);margin:0 0 2px}
+.grp>p{color:var(--mute);font-size:13px;margin-bottom:10px}
+.rows{border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.ir{display:grid;grid-template-columns:30px minmax(0,1.6fr) 84px 118px 92px 92px 64px 130px;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);cursor:pointer}
+.ir:first-child{border-top:0}
+.ir.head{cursor:default;font-size:11.5px;color:var(--mute);background:#ffffff04;padding-top:8px;padding-bottom:8px}
+.ir:not(.head):hover{background:#ffffff05}
+.ir .inm{display:flex;flex-direction:column;min-width:0}
+.ir .inm b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir .inm small{color:var(--mute);font-size:11.5px}
+.ir .ra{text-align:right}
+.ir .spk{height:30px}
+.ir.open{background:#d4b06a0b}
+.ixp{padding:6px 18px 18px;border-top:1px solid var(--line);background:#d4b06a06;display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:22px}
+.ixp dl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:8px 0 0;font-size:13px}
+.ixp dt{color:var(--mute)} .ixp dd{margin:0;text-align:right}
+.ixp .ilead{font:500 17px/1.35 var(--display);margin-top:10px}
+.iside{position:sticky;top:76px;display:flex;flex-direction:column;gap:16px}
+.box{border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(170deg,#18140f,#111114 55%);padding:16px 18px}
+.box h2{font:600 21px/1.2 var(--display);margin:0 0 10px}
+.ask{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:13px;color:var(--mute);margin-bottom:12px}
+.ask .chips{display:flex;gap:6px;flex-wrap:wrap}
+.buy{display:flex;flex-direction:column}
+.buy li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);list-style:none}
+.buy ol{margin:0;padding:0}
+.buy .q{font-weight:600}
+.buy small{display:block;color:var(--mute);font-size:11.5px}
+.tot{display:flex;justify-content:space-between;font-size:13px;padding-top:10px;border-top:1px solid var(--line2)}
+.skip{font-size:12.5px;color:var(--mute);margin-top:10px}
+.skip summary{cursor:pointer;color:var(--gold)}
+.skip li{margin:4px 0}
+.bt{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px}
+.bt h2{font:600 21px/1.2 var(--display);margin:0 0 4px}
+.bt>p{color:var(--mute);font-size:13px;max-width:80ch}
+.btrow{display:grid;grid-template-columns:110px 1fr 70px 70px;gap:12px;align-items:center;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.btrow .bar0{position:relative;height:14px}
+.btrow .bar0 i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#8f7442,#d4b06a)}
+.btrow .bar0 i.neg{background:var(--down);left:auto;right:100%}
+.btrow.hd{color:var(--mute);font-size:11.5px}
+@media (max-width:1180px){.lay{grid-template-columns:1fr}.iside{position:static}.ir{grid-template-columns:30px minmax(0,1.6fr) 80px 110px 86px 86px 60px}.ir .spk{display:none}}
+@media (max-width:760px){
+  .ir{grid-template-columns:28px minmax(0,1fr) auto;row-gap:4px}
+  .ir .opt{display:none}
+  .ir.head{display:none}
+  .ixp{grid-template-columns:1fr}
+  .btrow{grid-template-columns:90px 1fr 56px}.btrow .opt{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="mute" style="padding:40px">Loading…</p></div>
+<script type="module">
+import { load, planFor, backtestFor, chrome, esc, pct, dv, icon, RAR, WHY, bandSvg, NAMES, RECENT, SELL } from "./mockups/invest/data.js";
+const D = await load();
+const byId = Object.fromEntries(D.items.map(i => [i.id, i]));
+const budget = 300, P = planFor(D, budget), B = backtestFor(D, budget);
+const above = D.items.filter(i => i.role === "hold" && i.stand && i.stand.diff > 0.25).length;
+const ratio = it => it.stand ? (it.stand.diff >= 1 ? `${(it.stand.diff + 1).toFixed(1)}× usual` : pct(it.stand.diff)) : "–";
+const standTag = it => !it.stand ? `<span class="vtag stale">no price</span>` : it.now >= (it.ceil ?? Infinity) ? `<span class="vtag hot">past its day-90 high</span>` : it.stand.diff > .25 ? `<span class="vtag hot">${ratio(it)}</span>` : it.stand.diff < -.15 ? `<span class="vtag cool">${ratio(it)}</span>` : `<span class="vtag">${ratio(it)}</span>`;
+const upOf = s => s.n ? `${Math.round(s.hit * s.n)} of ${s.n}` : "–";
+
+function row(it, open) {
+  const s = it.role === "early" ? it.early : it.st;
+  return `<div class="ir${open ? " open" : ""}" tabindex="0">
+    ${icon(it, 28)}
+    <span class="inm"><b class="c-${RAR[it.g]}">${esc(it.n)}</b><small>${it.stale ? "price from the daily pull" : it.exchange ? "currency exchange" : "listed for sale"}</small></span>
+    <span class="ra">${dv(it.now)} div</span>
+    <span>${standTag(it)}</span>
+    <span class="ra">${pct(s.med)}</span>
+    <span class="ra opt">${pct(s.low)}</span>
+    <span class="ra opt">${upOf(s)}</span>
+    <span class="spk opt">${bandSvg(it, { w: 130, h: 30, day: D.day, compact: true })}</span>
+  </div>${open ? expand(it) : ""}`;
+}
+function expand(it) {
+  const s = it.st;
+  return `<div class="ixp"><div>
+      <p class="ilead">${it.stand ? `${esc(it.n)} costs ${dv(it.now)} div on day ${D.day}. In the last 4 leagues it cost ${dv(it.stand.usual)} div on this day, so it is ${it.stand.diff >= 1 ? (it.stand.diff + 1).toFixed(1) + " times" : Math.round(Math.abs(it.stand.diff) * 100) + "% " + (it.stand.diff > 0 ? "over" : "under")} its usual price.` : ""}</p>
+      ${bandSvg(it, { w: 640, h: 210, day: D.day })}
+      <div class="legend"><span><i class="l-area"></i>last 4 leagues, lowest to highest</span><span><i class="l-med"></i>their middle</span><span><i class="l-cur"></i>this league</span><span>shaded: day ${D.day} to day ${SELL}</span></div>
+    </div>
+    <div><dl>
+      <dt>Usual peak</dt><dd>day ${s.peak ?? "–"}</dd>
+      <dt>Day ${D.day} → ${SELL}, middle</dt><dd>${pct(s.med)}</dd>
+      <dt>In a bad league</dt><dd>${pct(s.low)}</dd>
+      <dt>Worst league</dt><dd>${pct(s.worst)}</dd>
+      <dt>Rose in</dt><dd>${upOf(s)} leagues</dd>
+      <dt>Same, in chaos</dt><dd>${pct(s.medC)}</dd>
+      <dt>Highest day-90 price, last 4</dt><dd>${dv(it.ceil)} div</dd>
+    </dl>${(it.notes || []).map(n => `<p class="small mute" style="margin-top:10px">${esc(n)}</p>`).join("")}</div>
+  </div>`;
+}
+const head = role => `<div class="ir head"><span></span><span>Item</span><span class="ra">Now</span><span>Against usual today</span><span class="ra">${role === "early" ? "Day 3 → 30" : `Day ${D.day} → ${SELL}`}</span><span class="ra opt">Bad league</span><span class="ra opt">Rose in</span><span class="opt">Usual path</span></div>`;
+const grp = (role, title, sub, open) => `<section class="grp"><h2>${title}</h2><p>${sub}</p><div class="rows">${head(role)}${D.items.filter(i => i.role === role).map(i => row(i, i.id === open)).join("")}</div></section>`;
+
+const plRows = P.rows.map(r => { const it = byId[r.id]; return `<li>${icon(it, 26)}<span><span class="q">${r.units} ×</span> <span class="c-${RAR[it.g]}">${esc(it.n)}</span><small>bad league ${pct(r.st.low, true)} · ${r.units === r.cap ? "as many as the market takes" : `${Math.round(r.share * 100)}% of budget`}</small></span><span class="num">${dv(r.cost)} div</span></li>`; }).join("");
+const btMax = Math.max(...B.map(x => Math.abs(x.r)));
+document.getElementById("app").innerHTML = chrome(D, `
+  <p class="verdict">Day ${D.day} of Covens. ${above} of the ${D.items.filter(i => i.role === "hold").length} items people hold through a league already cost well over their usual day-${D.day} price.
+    <span class="mute">Every return here is compared with holding divines: 0% means you'd have done as well keeping your divines. History is the last ${NAMES.length} leagues (Kalandra to Allflame); "usual price" uses the last 4.</span></p>
+  <div class="lay"><div>
+    ${grp("hold", "Hold through the league", `Usually rise into the second half of a league. Middle and bad-league returns are for buying today and selling on day ${SELL}.`, "the-immortal")}
+    ${grp("early", "Buy early only", "Worth it bought in the first days and sold by about day 40. Late buyers usually lose.")}
+    ${grp("sell", "Sell early", "Usually peak in the first weeks and lose value against divines after. If you have one, history says sell.")}
+  </div>
+  <aside class="iside"><div class="box">
+    <h2>What to buy</h2>
+    <div class="ask"><span>I have</span><span class="money"><input value="${budget}" inputmode="numeric" aria-label="Budget in divines"> div</span>
+      <span>Sell on</span><span class="chips">${[60, 90, 120].map(d => `<button class="chip" aria-pressed="${d === SELL}">day ${d}</button>`).join("")}</span></div>
+    <ol class="buy">${plRows}</ol>
+    <div class="tot"><span>Spent ${dv(P.spent)} div, kept ${dv(P.left)} div</span><span>past leagues: ${pct(P.outcome.med)}</span></div>
+    <p class="small mute" style="margin-top:8px">In past leagues this mix made ${pct(P.outcome.med, true)} in the middle case and ${pct(P.outcome.worst, true)} in the worst. Ranked by how each did in a bad league: in 3 of 4 past leagues it did at least that well.</p>
+    <details class="skip"><summary>Why ${P.skipped.length} items are left out</summary><ul>${P.skipped.map(s => `<li><span class="c-${RAR[byId[s.id].g]}">${esc(byId[s.id].n)}</span>: ${WHY[s.why]}</li>`).join("")}</ul></details>
+  </div></aside></div>
+  <section class="bt"><h2>How this advice would have done</h2>
+    <p>Following this page on day ${D.day} of each of the last 8 leagues with ${budget} div, using only the leagues before each one, buying no more than this league's market takes, selling on day ${SELL}. It beat holding divines in ${B.filter(x => x.r > 0).length} of 8, but less in the newest leagues.</p>
+    <div class="btrow hd"><span>League</span><span>Return in divines</span><span class="ra">divines</span><span class="ra opt">chaos</span></div>
+    ${B.map(x => `<div class="btrow"><span>${esc(x.league)}</span><span class="bar0"><i class="${x.r < 0 ? "neg" : ""}" style="width:${Math.abs(x.r) / btMax * 100}%"></i></span><span class="ra">${pct(x.r, true)}</span><span class="ra opt">${pct(x.rc, true)}</span></div>`).join("")}
+  </section>`);
+</script>
+</body>
+</html>

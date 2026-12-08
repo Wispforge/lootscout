@@ -13,8 +13,9 @@ import farms from "./tabs/farms.js";
 import prices from "./tabs/prices.js";
 import bossev from "./tabs/bossev.js";
 import flips from "./tabs/flips.js";
+import invest from "./tabs/invest.js";
 
-const TABS = [farms, prices, bossev, flips];
+const TABS = [farms, prices, bossev, flips, invest];
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 

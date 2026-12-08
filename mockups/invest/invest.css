@@ -1,0 +1,42 @@
+/* Investments mockups: additions on top of css/style.css (Atlas Night). Shared by a/b/c. */
+.c-currency{color:var(--currency)} .c-unique{color:var(--unique)} .c-div{color:var(--div)} .c-gem{color:var(--gem)} .c-magic{color:var(--magic)}
+.ic{flex:none;object-fit:contain;display:inline-block;vertical-align:middle}
+.ic-card{border-radius:3px;background:linear-gradient(#0d3d55,#06202e);box-shadow:inset 0 0 0 1px #0ebaff55}
+.ic-gem{border-radius:50%;background:radial-gradient(circle at 35% 30%,#5fe0d6,#0e5b57)}
+.ic-unique{border-radius:4px;background:linear-gradient(#5a3214,#2a170a);box-shadow:inset 0 0 0 1px #af602566}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums}
+
+/* band chart */
+.band{display:block;width:100%;height:auto;overflow:visible}
+.band .b-area{fill:#d4b06a1f;stroke:#d4b06a40;stroke-width:1;vector-effect:non-scaling-stroke}
+.band .b-med{fill:none;stroke:var(--gold2);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.band .b-cur{fill:none;stroke:var(--fg);stroke-width:2.2;vector-effect:non-scaling-stroke}
+.band .b-now{fill:var(--fg);stroke:var(--bg);stroke-width:2}
+.band .hold{fill:#ffffff06}
+.band .bg-grid{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.band .ax{fill:var(--mute);font:11px var(--body)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:8px;margin-right:6px;vertical-align:middle;border-radius:2px}
+.legend .l-area{background:#d4b06a33;border:1px solid #d4b06a55}
+.legend .l-med{height:0;border-top:2px dashed var(--gold2);border-radius:0}
+.legend .l-cur{height:0;border-top:2px solid var(--fg);border-radius:0}
+
+/* tags */
+.vtag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.vtag.hot{color:var(--warn);border-color:#f0b54a55;background:#f0b54a10}
+.vtag.cool{color:var(--up);border-color:#4fd08a44;background:#4fd08a0d}
+.vtag.stale{color:var(--mute);border-style:dashed}
+
+/* budget input shared look */
+.money{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--gold2);border-radius:10px;background:#d4b06a10;padding:2px 10px}
+.money input{width:5ch;background:none;border:0;font:600 inherit;color:var(--gold);text-align:right;outline:none;padding:4px 0}
+.money input::-webkit-inner-spin-button{display:none}
+.chip{border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--mute)}
+.chip[aria-pressed="true"]{color:#1a1309;background:linear-gradient(#ebd09a,#b8924f);border-color:transparent}
+
+.credit{font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+.credit a{color:var(--mute)}
+.mk-note{position:fixed;right:12px;top:66px;z-index:40;font:12px system-ui;background:#000c;color:#ddd;border:1px solid #fff3;border-radius:8px;padding:6px 10px}
+.mk-note:empty{display:none}
+.ra{text-align:right}

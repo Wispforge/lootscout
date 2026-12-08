@@ -29,10 +29,17 @@ js/ui.js                      $, esc, pct, num, price, rarity, itemName, itemLin
 js/data.js                    loadLatest, loadExtra, loadIndex, loadSnapshot, compareChoices
 js/sort.js                    click-to-sort for every table and list (see "Sorting" below)
 js/glossary.js                term explanations (GLOSS, SIGNALS), their tooltip (initGlossary) and the "How to read this" guide (renderGuide)
-js/tabs/*.js                  one file per tab: farms, prices (wraps movers + items), bossev (Bosses), flips (recipes + gem flips)
+js/tabs/*.js                  one file per tab: farms, prices (wraps movers + items), bossev (Bosses), flips (recipes + gem flips), invest (Investments)
+js/invest.js                  Investments model: league days, prices in divines, returns, band, planner, backtest (pure, no DOM)
+js/investdata.js              Investments editorial data: INVEST_LEAGUES (past leagues used) and WATCH (watched items; also imported by fetch.mjs and dumps.mjs)
+scripts/dumps.mjs             builds data/invest/ from poe.ninja's past-league dumps (run by hand when a league's dump appears)
+scripts/investlib.mjs         dumps.mjs helpers: mergeKeys (renames/variant splits), cleanItem (spike filter)
+scripts/invest-scan.mjs, invest-backtest.mjs   research only (candidate scan, backtests); findings in docs/INVESTMENTS-RESEARCH.md
+test/invest.test.mjs          node --test for js/invest.js (made-up leagues)
+mockups/invest/               the Phase 3 mockups A/B/C (A was built); not deployed
 ```
 
-No build step: plain ES modules served as-is. Test locally with any static server from the repo root, e.g. `npx serve .` or `python -m http.server`, after running `node scripts/fetch.mjs` once (takes ~2–4 min).
+No build step: plain ES modules served as-is. Tests: `node --test test/`. Test locally with any static server from the repo root, e.g. `npx serve .` or `python -m http.server`, after running `node scripts/fetch.mjs` once (takes ~2–4 min).
 
 ### Adding a tab
 
@@ -101,6 +108,21 @@ Same shape, for the later-feature categories. Variants are kept (not merged); it
 
 Icons are downloaded once into the repo (never hotlinked). `data/icons.json` maps source URL → file name. At most 600 new icons per run (env `ICON_LIMIT`), farm categories first, so the first few runs fill the backlog.
 
+## Investments (js/tabs/invest.js, js/invest.js)
+
+Built Dec 2026 (brief: docs/PROMPT-INVESTMENTS.md; research, scan and backtests: docs/INVESTMENTS-RESEARCH.md). Shows how watched items usually move through a league and plans a budget in divines from that. History, not a forecast.
+
+- **Data**: `data/invest/history.json` (~206 KB, ~78 KB gzipped, committed) and `leagues.json`, built by `node scripts/dumps.mjs` from poe.ninja's raw dumps (`/poe1/api/data/dumps`, zip per league with semicolon CSVs, daily price + confidence, **no volume**). Zips cache in `.cache/dumps/` (~549 MB), reduced leagues in `.cache/invest/` (git-ignored); `--rebuild` re-parses. Leagues from Kalandra (3.19) on, softcore challenge only, Settlers at full length; Allflame's dump has no divination cards. Licence **CC BY-SA 3.0** (dumps page): credited in the tab, the footer and `data/invest/README.md`, and only `data/invest/*` is under it. When a league's dump appears, add it to `INVEST_LEAGUES` and re-run dumps.mjs.
+- **Cleaning**: dump keys `Type|Name[|Variant]`; several keys per item are merged day by day (`mergeKeys`: Mageblood's variant split in Mirage); a day's price more than 4× off the median of the surrounding ±7 days (in divines, 4+ neighbours) is dropped (`cleanItem`: junk Mirror prices in Allflame).
+- **League day**: day 0 = launch date (UTC) from `LEAGUE_START[slug]` in js/config.js (from GGG's `api.pathofexile.com/leagues?type=main`; poe.ninja doesn't publish it). Without it the tab shows a note.
+- **Returns** are in divines (price ÷ that day's Divine price): 0% = as good as holding divines; chaos shown too. A day's price = median of High/Medium prices over ±2 days. A trade needs ≥0.1 div on the buy day and good prices on ≥60% of the held days. Stats over leagues: median, **bad league** = lower quartile, worst, rose in (n up of n).
+- **Usual price / band**: from the **last 4 leagues** only (levels drift up league by league); percentage moves from all 11. Band = min / median / max price by day, needs 3+ leagues per day.
+- **Planner** (`plan`): budget in div, buy today, sell day 60/90/120. Skips items with <5 leagues (few), bad-league ≤ 0 (weak), now ≥ the highest sell-day price of the last 4 leagues (high, the "ceiling"), one unit > 40% of the budget (dear), cap < 1 (thin), no price. Cap per item = 5% of daily chaos volume (exchange) or 10% of listings (stash). Ranks by bad-league return, buys whole units topping up the least-spent item, 5 items, spills over to the next when the top 5 are full.
+- **Backtest** (`backtest`): walk-forward over the last 8 leagues, each using only earlier leagues, this league's caps standing in; a missing sell price falls back to ±7 days (High/Medium only).
+- **Live prices**: the watched items' `live` keys. Currency/fragments/cards/invitations are in `latest.json` cats; the Awakened gems and the 4 watched uniques are in `latest.json` "boss" rows (fetch.mjs adds WATCH items from extra categories at their exact variant id, so they get hourly history too). If any is missing the tab falls back to `extra.json` once. This league's path in the drawer chart = the last hourly snapshot of each date (`loadSnapshot`, cached).
+- **UI** (mockup A, "the ledger"): verdict sentence; three groups as `.ilist` rows (hold / buy early only / sell early: Now, Against usual today tag, return for today → sell day (early: day 3 → 30), Bad league, Rose in, mini band); planner box on the right (budget `invest.budget`, sell day `invest.sell` in localStorage; on top below 1181 px); backtest bars; credit line. A row or planner line opens `openPanel("invest", id)`: sentence vs usual, band chart with this league, stats, league-by-league table, notes. The toolbar hides Look back and Options on this tab; the guide (?) shows Investments cards there. Glossary: vsdiv, usual, ceiling, badleague, rosein, band.
+- Known limits: poe.ninja prices are asking prices; the edge has shrunk in recent leagues (Allflame weakest); Covens day-25 prices are far above past leagues, which the ceiling rule handles.
+
 ## Time windows (js/timeline.js)
 
 - Picker: buttons for 24h / 3 days / 7 days / League start in the toolbar ("Look back"; default 7 days, farms ranked by the whole window, i.e. last 7 days); Options → "Other time range" has 6h, 12h, 24h, 48h, 3d, 80h, 7d, since league start, custom (3 h – 90 d), and a picked one shows as a fourth button. Saved in `localStorage` (`window`).
@@ -152,7 +174,7 @@ Icons are downloaded once into the repo (never hotlinked). `data/icons.json` map
 - Changing the window rebuilds the timeline (status shows "Loading n of m hourly pulls…"), then re-renders the tab and an open detail panel.
 - **Detail panel** (`js/detail.js`): right drawer (bottom sheet on phones), Esc / ✕ / backdrop closes (wide screens: a click outside it, no backdrop; see Farms tab). A tab can dock it instead: wrap the tab's HTML in `splitView(html)` and call `mountSplit(root)` in `mount`. Rows are elements with `data-row` ("Category|id" for an item, else a farm name) plus `data-item`/`data-farm` for the click; on screens ≥ 1101 px the detail renders in the `#dside` pane (no ✕, no backdrop), the shown row gets `.sel`, ↑/↓ walk the rows, and each tab remembers its last pick (else its first row). After redrawing part of a list call `wireRows(el)`. `app.js` calls `setDock(null)` before every tab's `mount`. Item: price, traded/listed, short/mid/long (chaos % and amount), supply, chart. Farm: momentum, changes, breadth, supply, chart of the drop-value index (start = 100), heaviest drops (click one → item, with a back link). Chart: price line (dashed over the sparkline part), volume bars underneath (listings for stash, chaos traded for exchange; for farms the exchange drops' traded chaos, else listings), crosshair by pointer, touch or arrow keys with a readout above, Chaos/Divine toggle.
 - "Compare with earlier prices" (internally "compare with pull") offers the nearest snapshot to 1h/3h/6h/12h/1d/2d/3d/5d/7d ago and loads it on demand.
-- Footer must keep: data from poe.ninja; not affiliated with Grinding Gear Games.
+- Footer must keep: data from poe.ninja; the past-league dumps credit (CC BY-SA 3.0); not affiliated with Grinding Gear Games.
 
 ## Operations
 
