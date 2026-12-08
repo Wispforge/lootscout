@@ -3,3 +3,5 @@ node_modules/
 .claude/
 _site/
 _mockups/
+.cache/
+mockups/invest/shots/

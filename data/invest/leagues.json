@@ -1,0 +1,80 @@
+[
+ {
+  "name": "Kalandra",
+  "patch": "3.19",
+  "start": "2022-08-19",
+  "end": "2022-12-06",
+  "days": 110
+ },
+ {
+  "name": "Sanctum",
+  "patch": "3.20",
+  "start": "2022-12-09",
+  "end": "2023-04-04",
+  "days": 117
+ },
+ {
+  "name": "Crucible",
+  "patch": "3.21",
+  "start": "2023-04-07",
+  "end": "2023-08-15",
+  "days": 131
+ },
+ {
+  "name": "Ancestor",
+  "patch": "3.22",
+  "start": "2023-08-18",
+  "end": "2023-12-05",
+  "days": 110
+ },
+ {
+  "name": "Affliction",
+  "patch": "3.23",
+  "start": "2023-12-08",
+  "end": "2024-03-26",
+  "days": 110
+ },
+ {
+  "name": "Necropolis",
+  "patch": "3.24",
+  "start": "2024-03-29",
+  "end": "2024-07-23",
+  "days": 117
+ },
+ {
+  "name": "Settlers",
+  "patch": "3.25",
+  "note": "Ran 10.5 months (Mercenaries was delayed); kept at full length.",
+  "start": "2024-07-26",
+  "end": "2025-06-09",
+  "days": 319
+ },
+ {
+  "name": "Mercenaries",
+  "patch": "3.26",
+  "start": "2025-06-13",
+  "end": "2025-10-27",
+  "days": 137
+ },
+ {
+  "name": "Keepers",
+  "patch": "3.27",
+  "start": "2025-10-31",
+  "end": "2026-03-02",
+  "days": 123
+ },
+ {
+  "name": "Mirage",
+  "patch": "3.28",
+  "start": "2026-03-06",
+  "end": "2026-07-20",
+  "days": 137
+ },
+ {
+  "name": "Allflame",
+  "patch": "3.29",
+  "start": "2026-07-24",
+  "end": "2026-11-11",
+  "days": 111
+ }
+]

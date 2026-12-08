@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>C · Ask first · Investments</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="mockups/invest/invest.css">
+<style>
+/* C · Ask first. Planner-first: the page opens with a sentence the visitor completes, answers with a receipt
+   (each line with its reason), and puts the track record right beside the answer. Items come after, as cards.
+   This one is live: change the budget or sell day and the receipt and track record recompute. */
+.ask-h{font:500 clamp(24px,3vw,38px)/1.35 var(--display);max-width:40ch;margin:6px 0 4px;color:var(--fg)}
+.ask-h .money{font-size:.85em;padding:0 10px;vertical-align:baseline}
+.ask-h .money input{width:4.2ch;font:600 1em var(--display)}
+.ask-h select{font:600 .85em var(--display);color:var(--gold);background:#d4b06a10;border:1px solid var(--gold2);border-radius:10px;padding:0 6px}
+.ask-sub{color:var(--mute);font-size:13.5px;max-width:80ch;margin-bottom:20px}
+.ans{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.rcpt{border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(170deg,#1a150e,#111114 60%);padding:18px 22px 16px}
+.rcpt h2,.rec h2{font:600 21px/1.2 var(--display);margin:0 0 12px}
+.rl{display:grid;grid-template-columns:30px auto minmax(20px,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.rl:first-of-type{border-top:0}
+.rl .ic{align-self:center}
+.rl .lead{border-bottom:1px dotted #d4b06a55;transform:translateY(-4px)}
+.rl b{font-weight:600}
+.rl .why{grid-column:2/-1;font-size:12px;color:var(--mute);margin-top:-2px}
+.rsum{display:grid;grid-template-columns:1fr auto;gap:4px 12px;border-top:1px solid var(--line2);margin-top:6px;padding-top:12px;font-size:13.5px}
+.rsum .big{font:600 22px/1.2 var(--display)}
+.rsum dt{color:var(--mute)} .rsum dd{margin:0;text-align:right}
+.left{margin-top:14px;font-size:12.5px;color:var(--mute)}
+.left h3{font:600 14px var(--body);color:var(--fg);margin:0 0 6px}
+.left li{margin:3px 0;list-style:none}
+.left ul{margin:0;padding:0}
+.rec{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:18px 22px}
+.rec>p{color:var(--mute);font-size:13px}
+.lg{display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.lg .track{position:relative;height:18px;border-left:1px solid var(--line2)}
+.lg .track i{position:absolute;top:3px;bottom:3px;left:0;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#8f7442,#d4b06a)}
+.lg .track i.neg{left:auto;right:100%;background:var(--down);border-radius:3px 0 0 3px}
+.lg.cut{color:var(--mute)}
+.rec .verdict2{font:500 17px/1.4 var(--display);margin:12px 0 0}
+.cards-h{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:30px 0 12px}
+.cards-h h2{font:600 24px/1.2 var(--display);margin:0}
+.cards-h p{color:var(--mute);font-size:13px;margin:0;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.ic2{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:12px 14px 10px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.ic2:hover{border-color:var(--line2)}
+.ic2 header{display:flex;gap:10px;align-items:center}
+.ic2 header b{font-weight:600;display:block;line-height:1.2}
+.ic2 header small{color:var(--mute);font-size:12px}
+.ic2 .band{height:54px}
+.ic2 footer{display:flex;justify-content:space-between;align-items:center;gap:8px;white-space:nowrap;font-size:12.5px;color:var(--mute)}
+.ic2.in{border-color:#d4b06a66;box-shadow:inset 3px 0 0 var(--gold)}
+@media (max-width:1100px){.ans{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .rcpt,.rec{padding:14px}
+  .rl{grid-template-columns:26px 1fr auto}.rl .lead{display:none}
+  .lg{grid-template-columns:84px 1fr 52px}
+  .cards-h{flex-direction:column;align-items:start}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="mute" style="padding:40px">Loading…</p></div>
+<script type="module">
+import { load, planFor, backtestFor, chrome, esc, pct, dv, icon, RAR, WHY, bandSvg, SELL } from "./mockups/invest/data.js";
+const D = await load();
+const byId = Object.fromEntries(D.items.map(i => [i.id, i]));
+let budget = 300, sell = SELL;
+
+const reason = (r, it) => `Rose in ${Math.round(r.st.hit * r.st.n)} of ${r.st.n} past leagues; usually ${pct(r.st.med, true)}, ${pct(r.st.low, true)} in a bad one.`
+  + (r.units === r.cap ? ` That's as many as the market can take.` : "");
+const standTag = it => !it.stand ? `<span class="vtag stale">no price yet</span>` : it.now >= (it.ceil ?? Infinity) ? `<span class="vtag hot">past its day-90 high</span>`
+  : it.stand.diff > .25 ? `<span class="vtag hot">${it.stand.diff >= 1 ? (it.stand.diff + 1).toFixed(1) + "× its usual" : pct(it.stand.diff, true) + " over usual"}</span>`
+  : it.stand.diff < -.15 ? `<span class="vtag cool">${pct(it.stand.diff, true)} under usual</span>` : `<span class="vtag">about its usual price</span>`;
+
+function answer() {
+  const P = planFor(D, budget, D.day, sell), B = backtestFor(D, budget, D.day, sell);
+  const max = Math.max(...B.map(x => Math.abs(x.r)), .01), wins = B.filter(x => x.r > 0).length;
+  const newest = B.slice(-4), older = B.slice(0, 4), mid = a => [...a].map(x => x.r).sort((p, q) => p - q)[Math.floor(a.length / 2)];
+  document.getElementById("ans").innerHTML = `
+  <section class="rcpt" aria-live="polite"><h2>Buy these today</h2>
+    ${P.rows.length ? P.rows.map(r => { const it = byId[r.id]; return `<div class="rl">${icon(it, 26)}<span><b>${r.units} ×</b> <span class="c-${RAR[it.g]}">${esc(it.n)}</span></span><span class="lead"></span><span class="num">${dv(r.cost)} div</span><span class="why">${reason(r, it)}</span></div>`; }).join("")
+      : `<p class="mute">Nothing passes the rules for this budget. Keeping your divines is the advice.</p>`}
+    <dl class="rsum"><dt>Spend</dt><dd class="num">${dv(P.spent)} div</dd><dt>Keep as divines</dt><dd class="num">${dv(P.left)} div</dd>
+      <dt>This mix by day ${sell}, usual past league</dt><dd class="big">${pct(P.outcome.med)}</dd><dt>This mix in its worst past league</dt><dd>${pct(P.outcome.worst)}</dd></dl>
+    <div class="left"><h3>Left out, and why</h3><ul>${P.skipped.map(s => `<li><span class="c-${RAR[byId[s.id].g]}">${esc(byId[s.id].n)}</span>: ${WHY[s.why]}</li>`).join("")}</ul></div>
+  </section>
+  <section class="rec"><h2>How this advice did before</h2>
+    <p>If you had asked the same thing on day ${D.day} of each of the last 8 leagues, using only what was known then and no more than this league's market takes:</p>
+    ${B.map(x => `<div class="lg"><span>${esc(x.league)}</span><span class="track"><i class="${x.r < 0 ? "neg" : ""}" style="width:${Math.abs(x.r) / max * 100}%"></i></span><span class="ra num">${pct(x.r, true)}</span></div>`).join("")}
+    <p class="verdict2">Beat holding divines in ${wins} of 8. The middle result was ${pct(mid(older), true)} in the four older leagues and ${pct(mid(newest), true)} in the four newest.</p>
+    <p class="small mute" style="margin-top:8px">0% means the same as keeping your divines. Prices are what sellers asked, so real sales come in a little lower.</p>
+  </section>`;
+  for (const c of document.querySelectorAll(".ic2")) c.classList.toggle("in", P.rows.some(r => r.id === c.dataset.id));
+}
+
+const card = it => `<article class="ic2" data-id="${it.id}" tabindex="0"><header>${icon(it, 30)}<span><b class="c-${RAR[it.g]}">${esc(it.n)}</b><small>${dv(it.now)} div now · ${it.role === "hold" ? "hold" : it.role === "early" ? "buy early only" : "sell early"}</small></span></header>
+  ${bandSvg(it, { w: 260, h: 54, day: D.day, compact: true })}
+  <footer>${standTag(it)}<span>${it.role === "early" ? "day 3 → 30" : `day ${D.day} → ${SELL}`} ${pct((it.role === "early" ? it.early : it.st).med, true)}</span></footer></article>`;
+
+document.getElementById("app").innerHTML = chrome(D, `
+  <p class="ask-h">I have <span class="money"><input id="bud" value="${budget}" inputmode="numeric" aria-label="Budget in divines"> div</span> to spare. I'll sell around day
+    <select id="sell" aria-label="Sell day">${[45, 60, 90, 120].map(d => `<option${d === sell ? " selected" : ""}>${d}</option>`).join("")}</select>.</p>
+  <p class="ask-sub">Today is day ${D.day} of Covens. The answer comes from the last 11 leagues of poe.ninja prices, in divines: it only suggests items that beat holding divines even in a bad league.</p>
+  <div class="ans" id="ans"></div>
+  <div class="cards-h"><h2>Every item we watch</h2><p>Band: lowest to highest price in the last 4 leagues by day, the dashed line their middle, the white line this league. Gold edge: on your list.</p></div>
+  <div class="grid">${D.items.map(card).join("")}</div>`);
+answer();
+document.getElementById("bud").addEventListener("input", e => { const v = +e.target.value; if (v > 0) { budget = v; answer(); } });
+document.getElementById("sell").addEventListener("change", e => { sell = +e.target.value; answer(); });
+</script>
+</body>
+</html>

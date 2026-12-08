@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>Investments mockups</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+main{max-width:900px;margin:0 auto;padding:40px 20px}
+h1{font:600 30px var(--display);margin:0 0 6px}
+p{color:var(--mute)}
+a.mk{display:block;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 20px;margin:12px 0;color:var(--fg);text-decoration:none}
+a.mk:hover{border-color:var(--gold2)}
+a.mk b{font:600 20px var(--display);color:var(--gold)}
+a.mk span{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
+</style>
+</head>
+<body><main>
+<h1>Investments tab: three directions</h1>
+<p>All numbers are computed live from data/invest/history.json, this league's hourly pulls and js/invest.js. Serve the repo root (python -m http.server 8123) and open one.</p>
+<a class="mk" href="mockups/invest/a.html"><b>A · The ledger</b><span>Looks like the rest of the site: the watch list as rows grouped by what to do (hold, buy early, sell early); a row opens its band chart. The planner sits beside the list, the track record closes the page.</span></a>
+<a class="mk" href="mockups/invest/b.html"><b>B · League almanac</b><span>Time first: every item is a lane across days 0 to 140, gold where it is usually dearer than today, blue where cheaper, ◆ at its usual peak, with today and day 90 drawn through all lanes. Planner and track record below.</span></a>
+<a class="mk" href="mockups/invest/c.html"><b>C · Ask first</b><span>Planner first: "I have [300] div… I'll sell around day [90]." The answer is a receipt with a reason on every line, the track record sits beside it, and every item follows as a card. Live: change the numbers and it recomputes.</span></a>
+</main></body>
+</html>

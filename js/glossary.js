@@ -32,6 +32,12 @@ export const GLOSS = {
   since: () => ["Since then", "The change since the earlier prices picked under Options → Compare with earlier prices."],
   entryvs: () => ["Loot vs entry", `How the drops' prices moved compared with the entry cost over the last ${L().long}. Above 0: the loot got pricier relative to what it costs to fight the boss. (1 + loot change) ÷ (1 + entry change) − 1.`],
   asking: () => ["Asking prices", "poe.ninja prices are what sellers ask, not what items sold for, so profits here are ceilings."],
+  vsdiv: () => ["Against holding divines", "Investments returns are measured in divines: the price divided by the Divine Orb's price that day. +50% means you end with 1.5 times the divines you spent; 0% means you'd have done as well just keeping your divines. Past leagues only: what usually happened, not a promise."],
+  usual: () => ["Usual price today", "What the item cost on this same league day in the last 4 leagues (their middle price, in divines). \"2.1× usual\" means it costs over twice that now: buying high, so past returns may not repeat."],
+  ceiling: () => ["Past its sell-day high", "It already costs more than it did on the sell day in any of the last 4 leagues. The planner skips it: past leagues never paid more than this by then."],
+  badleague: () => ["Bad league", "The return in a weaker past league: the lower quarter of all past leagues. In 3 of 4 leagues it did at least this well. The planner ranks items by this, not by the best case."],
+  rosein: () => ["Rose in", "In how many past leagues the item beat holding divines over these days (only leagues with enough good prices count)."],
+  band: () => ["Usual path", "The shaded band is the lowest to highest price by league day in the last 4 leagues, the dashed line their middle, the white line this league so far. The light area runs from today to the sell day."],
   profit: () => ["Not profit per hour", "Drop rates are not public, so this site cannot say how much a farm earns. It shows which farms' loot is getting more (or less) valuable."],
 };
 
@@ -76,6 +82,13 @@ export function initGlossary() {
 export function renderGuide() {
   const box = $("guide"); if (!box) return;
   const card = (key, extra = "", title) => { const [t, d] = entry(key); return `<div class="gcard"><h4>${esc(title || t)}</h4><p>${d}</p>${extra}</div>`; };
+  if (state.tab === "invest") {   // the Investments tab reads differently: league days and divines, not a time window
+    box.innerHTML = `<div class="ghead"><div class="eyebrow">How to read this</div><button type="button" class="lnk gclose" aria-label="Hide the guide">Hide ✕</button></div>
+    <p class="glead">This tab compares <b>this league with the last 11</b>, day by day from launch. It shows which items usually gain value against divines through a league, whether they already cost more than usual today, and what a budget would have bought and made in past leagues. It is history, <b>not a forecast</b>: leagues differ, and in-game currency only. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
+    <div class="ggrid">${card("vsdiv")}${card("usual")}${card("badleague")}${card("band")}${card("ceiling")}${card("asking")}</div>`;
+    box.querySelector(".gclose").onclick = () => toggleGuide(false);
+    return;
+  }
   box.innerHTML = `<div class="ghead"><div class="eyebrow">How to read this</div><button type="button" class="lnk gclose" aria-label="Hide the guide">Hide ✕</button></div>
     <p class="glead">Every hour this site reads poe.ninja prices and checks <b>which farms' drops are getting more valuable</b>. A farm near the top has loot whose price rose the most over the time range picked at the top. It is <b>not profit per hour</b>: drop rates are not public. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
     <div class="ggrid">${card("changes")}${card("momentum")}${card("short", `<p class="mute small">Same for ${L().mid} and ${L().long}. Pick 24h, 3 days or 7 days at the top to look further back.</p>`, `${L().short} · ${L().mid} · ${L().long}`)}${card("supply")}${card("thin")}${card("asking")}</div>`;

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>B · League almanac · Investments</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="mockups/invest/invest.css">
+<style>
+/* B · League almanac. Time-first: one shared day axis (0 to 140) for every item. Each item is a lane coloured by
+   how its usual price compares with its usual price today, so "when does this usually peak" reads down the page. */
+.alm-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:14px}
+.alm-intro h2{font:600 clamp(22px,2.4vw,30px)/1.2 var(--display);margin:0}
+.alm-intro p{color:var(--mute);font-size:13.5px;max-width:78ch;margin:6px 0 0}
+.scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);white-space:nowrap}
+.scale i{display:block;width:140px;height:10px;border-radius:2px;background:linear-gradient(90deg,#1d3a4f,#1a1c22 45%,#3b2f19 60%,#d4b06a)}
+.alm{border:1px solid var(--line);border-radius:var(--r);background:var(--card);position:relative}
+.lane{display:grid;grid-template-columns:250px minmax(0,1fr) 120px 92px;gap:14px;align-items:center;padding:7px 16px;border-top:1px solid var(--line)}
+.lane.axis{border-top:0;padding-top:12px;padding-bottom:4px;font-size:11.5px;color:var(--mute);position:sticky;top:56px;z-index:3;background:var(--card);border-radius:var(--r) var(--r) 0 0}
+.lane.gh{background:#ffffff03;padding-top:12px}
+.lane.gh b{font:600 17px/1.2 var(--display);color:var(--fg)}
+.lane.gh span{font-size:12px;color:var(--mute)}
+.lane .who{display:flex;gap:10px;align-items:center;min-width:0}
+.lane .who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.lane .who small{color:var(--mute);font-size:11.5px}
+.lane .ra{text-align:right}
+.strip{position:relative;height:26px}
+.strip svg{display:block;width:100%;height:100%}
+.ticks{position:relative;height:16px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.today{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--fg);pointer-events:none;z-index:2}
+.today::before{content:attr(data-l);position:absolute;top:-2px;left:6px;font-size:11px;color:var(--fg);white-space:nowrap}
+.sellmk{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--gold2);pointer-events:none;z-index:2}
+.sellmk::before{content:attr(data-l);position:absolute;top:-2px;left:6px;font-size:11px;color:var(--gold2);white-space:nowrap}
+.under{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:22px;align-items:start}
+.card2{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:16px 18px}
+.card2 h2{font:600 21px/1.2 var(--display);margin:0 0 4px}
+.card2>p{color:var(--mute);font-size:13px}
+.ask{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13px;color:var(--mute);margin:10px 0}
+table.led{width:100%;border-collapse:collapse;font-size:13px}
+.led td{white-space:normal}
+.skl{margin:10px 0 0;padding:0;font-size:12px;color:var(--mute)}.skl li{list-style:none;margin:3px 0}
+.led th{font-weight:400;color:var(--mute);font-size:11.5px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line2)}
+.led td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.led .ra{text-align:right}
+.led tr.sk td{color:var(--mute);font-size:12px;padding:5px 8px}
+.led tr.sk td:first-child{padding-left:44px}
+.led tfoot td{border:0;font-weight:600;padding-top:10px}
+.led .it{display:flex;gap:8px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:190px;margin-top:16px;position:relative;border-bottom:1px solid var(--line2)}
+.cols .c{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.cols .c i{display:block;width:70%;border-radius:3px 3px 0 0;background:linear-gradient(#d4b06a,#8f7442)}
+.cols .c i.neg{background:var(--down);border-radius:0 0 3px 3px;position:absolute;top:100%}
+.cols .c em{font-style:normal;font-size:12px;margin-bottom:4px}
+.colx{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;font-size:11px;color:var(--mute);text-align:center;margin-top:6px}
+.colx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1180px){.under{grid-template-columns:minmax(0,1fr)}.lane{grid-template-columns:200px minmax(0,1fr) 110px}.lane .opt{display:none}}
+@media (max-width:760px){
+  .alm-intro{grid-template-columns:1fr}
+  .lane{grid-template-columns:1fr auto;row-gap:4px;padding:8px 12px}
+  .lane .strip,.lane .ticks{grid-column:1/-1}
+  .lane.axis{grid-template-columns:1fr}
+  .lane.axis>span:not(.ticks){display:none}
+  .lane .who small{display:none}
+  .led tr.sk td:first-child{padding-left:8px}
+  .led .opt{display:none}
+  .cols{gap:4px}.colx{gap:4px;font-size:9.5px}.cols .c em{font-size:10px}
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="mute" style="padding:40px">Loading…</p></div>
+<script type="module">
+import { load, planFor, backtestFor, chrome, esc, pct, dv, icon, RAR, WHY, NAMES, SELL } from "./mockups/invest/data.js";
+const D = await load();
+const byId = Object.fromEntries(D.items.map(i => [i.id, i]));
+const MAXD = 140, budget = 300, P = planFor(D, budget), B = backtestFor(D, budget);
+const X = d => d / MAXD * 100;   // % across the strip
+
+// Colour for "usual price on day d relative to the usual price today": blue-grey below, gold above.
+function heat(r) {
+  const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
+  const lo = [29, 58, 79], mid = [26, 28, 34], hiA = [59, 47, 25], hi = [212, 176, 106];
+  const c = r < 0 ? mix(mid, lo, Math.min(1, -r / .5)) : r < .5 ? mix(mid, hiA, r / .5) : mix(hiA, hi, Math.min(1, (r - .5) / 1.5));
+  return `rgb(${c})`;
+}
+function strip(it) {
+  const b = it.bandAbs, ref = b[D.day]?.med ?? b.slice(0, D.day + 1).reverse().find(Boolean)?.med;
+  if (!ref) return `<span class="small mute">not enough history</span>`;
+  let rects = "";
+  // Smoothed over ±3 days so one odd day doesn't stripe the band; gaps up to 3 days are bridged.
+  for (let d = 0; d < MAXD; d++) {
+    const near = b.slice(Math.max(0, d - 3), d + 4).filter(Boolean).map(x => x.med);
+    const v = near.length >= 2 ? near.reduce((a, c) => a + c, 0) / near.length : null;
+    rects += v ? `<rect x="${d}" y="0" width="1.05" height="26" fill="${heat(v / ref - 1)}"><title>day ${d}: usually ${dv(v)} div</title></rect>` : `<rect x="${d}" y="11" width="1.05" height="4" fill="#ffffff10"/>`;
+  }
+  const pk = it.st.peak, now = it.stand ? Math.max(0, Math.min(1, .5 + it.stand.diff / 4)) : null;
+  return `<svg viewBox="0 0 ${MAXD} 26" preserveAspectRatio="none" role="img" aria-label="${esc(it.n)}: usual price through a league compared with today">${rects}
+    ${pk != null ? `<path d="M${pk} 4 l2.2 4 l-2.2 4 l-2.2 -4z" fill="var(--fg)" stroke="#000" stroke-width=".4" vector-effect="non-scaling-stroke"><title>usually peaks on day ${pk}</title></path>` : ""}
+  </svg>`;
+}
+const vsTag = it => !it.stand ? `<span class="vtag stale">no price yet</span>` : it.now >= (it.ceil ?? Infinity) ? `<span class="vtag hot">past its day-90 high</span>`
+  : it.stand.diff > .25 ? `<span class="vtag hot">${it.stand.diff >= 1 ? (it.stand.diff + 1).toFixed(1) + "× usual" : pct(it.stand.diff, true) + " vs usual"}</span>`
+  : it.stand.diff < -.15 ? `<span class="vtag cool">${pct(it.stand.diff, true)} vs usual</span>` : `<span class="vtag">about usual</span>`;
+const lane = it => { const s = it.role === "early" ? it.early : it.st; return `<div class="lane">
+  <span class="who">${icon(it, 26)}<span style="min-width:0"><b class="c-${RAR[it.g]}">${esc(it.n)}</b><small>${dv(it.now)} div now</small></span></span>
+  <span class="strip">${strip(it)}</span>
+  <span>${vsTag(it)}</span>
+  <span class="ra opt">${pct(s.med)}</span></div>`; };
+const group = (role, t, sub, col) => `<div class="lane gh"><span><b>${t}</b></span><span>${sub}</span><span></span><span class="ra opt" style="font-size:11.5px;color:var(--mute)">${col}</span></div>` + D.items.filter(i => i.role === role).map(lane).join("");
+
+const axis = `<div class="lane axis"><span>Day of the league →</span><span class="ticks">${[0, 14, 30, 45, 60, 90, 120].map(d => `<span style="left:${X(d)}%">${d}</span>`).join("")}</span><span>Price today vs usual</span><span class="ra opt">Usual return</span></div>`;
+
+const plan = P.rows.map(r => { const it = byId[r.id]; return `<tr><td><span class="it">${icon(it, 24)}<span><b>${r.units}</b> × <span class="c-${RAR[it.g]}">${esc(it.n)}</span></span></span></td><td class="ra opt">${dv(r.price)}</td><td class="ra">${dv(r.cost)}</td><td class="ra opt">${pct(r.st.med, true)}</td><td class="ra">${pct(r.st.low, true)}</td></tr>`; }).join("")
+  ;
+const skl = P.skipped.slice(0, 6).map(s => `<li><span class="c-${RAR[byId[s.id].g]}">${esc(byId[s.id].n)}</span>: ${WHY[s.why]}</li>`).join("");
+const btMax = Math.max(...B.map(x => Math.abs(x.r)));
+
+document.getElementById("app").innerHTML = chrome(D, `
+  <div class="alm-intro"><div><h2>Where day ${D.day} sits in a usual league</h2>
+    <p>Each band is one item across a league, from launch to day 140, built from its prices in the last 4 leagues (in divines). Gold means it usually costs more than it does around day ${D.day}; blue means less. ◆ marks where it usually peaks. The white line is today, the dashed line day ${SELL}, a common time to sell.</p></div>
+    <span class="scale">cheaper <i></i> dearer than today</span></div>
+  <div class="alm">
+    <span class="today" data-l="today, day ${D.day}"></span><span class="sellmk" data-l="day ${SELL}"></span>
+    ${axis}
+    ${group("hold", "Hold through the league", "usually climb into the second half", `Day ${D.day} → ${SELL}`)}
+    ${group("early", "Buy early only", "dear later; buy in week 1, sell by day 40", "Day 3 → 30")}
+    ${group("sell", "Sell early", "usually worth most in the first weeks", `Day ${D.day} → ${SELL}`)}
+  </div>
+  <div class="under">
+    <section class="card2"><h2>A ledger for ${budget} divines</h2>
+      <p>Bought today, sold on day ${SELL}. Ranked by how each did in a bad league (the worst quarter of past leagues), never more than the market takes or 40% of the budget in one item.</p>
+      <div class="ask">Budget <span class="money"><input value="${budget}" inputmode="numeric" aria-label="Budget in divines"> div</span> Sell on ${[60, 90, 120].map(d => `<button class="chip" aria-pressed="${d === SELL}">day ${d}</button>`).join("")}</div>
+      <table class="led"><thead><tr><th>Buy</th><th class="ra opt">Each</th><th class="ra">Cost</th><th class="ra opt">Usually</th><th class="ra">Bad league</th></tr></thead>
+        <tbody>${plan}</tbody>
+        <tfoot><tr><td>Spent ${dv(P.spent)} div, kept ${dv(P.left)}</td><td class="opt"></td><td></td><td class="ra opt">${pct(P.outcome.med, true)}</td><td class="ra">${pct(P.outcome.worst, true)}</td></tr></tfoot></table>
+      <ul class="skl">${skl}</ul>
+      <p class="small mute" style="margin-top:8px">Bottom line: the whole mix in the middle case and in its worst past league. All returns are against holding divines.</p>
+    </section>
+    <section class="card2"><h2>This advice, league by league</h2>
+      <p>Each column is one past league: what following this page on day ${D.day} with ${budget} div would have made by day ${SELL}, using only the leagues before it. It won every time, but by less in the newer leagues.</p>
+      <div class="cols">${B.map(x => `<div class="c"><em>${pct(x.r, true)}</em><i class="${x.r < 0 ? "neg" : ""}" style="height:${Math.abs(x.r) / btMax * 82}%"></i></div>`).join("")}</div>
+      <div class="colx">${B.map(x => `<span title="${esc(x.league)}">${esc(x.league)}</span>`).join("")}</div>
+    </section>
+  </div>`);
+
+// Place the today / sell lines over the strip column (the strip's own box decides where day 0 and 140 are).
+const s0 = document.querySelector(".lane:not(.axis):not(.gh) .strip, .lane .strip"), alm = document.querySelector(".alm");
+function place() {
+  const a = alm.getBoundingClientRect(), r = s0.getBoundingClientRect();
+  for (const [sel, d] of [[".today", D.day], [".sellmk", SELL]]) { const el = alm.querySelector(sel); el.style.left = (r.left - a.left + r.width * d / MAXD) + "px"; el.style.top = "30px"; }
+}
+place(); addEventListener("resize", place);
+</script>
+</body>
+</html>
