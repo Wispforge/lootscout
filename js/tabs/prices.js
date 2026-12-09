@@ -1,5 +1,4 @@
-// Prices tab: Movers ("What's moving") and All items ("Search all items") behind one switch, so the tab row
-// stays short. Each view keeps its own render/mount (js/tabs/movers.js, js/tabs/items.js) and shares the dock pick (state.tab).
+// Prices: "What's moving" and "Search all items" behind one switch.
 import movers from "./movers.js";
 import items from "./items.js";
 

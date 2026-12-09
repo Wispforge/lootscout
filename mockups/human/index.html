@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LootScout: less AI-made, for approval</title>
+<link rel="stylesheet" href="/css/style.css">
+<style>
+body{background:#0c0c0e}
+.wrap{max-width:1320px;margin:0 auto;padding:24px 20px 60px}
+h1{font:600 30px var(--display);margin:0 0 4px}
+h2{font:600 22px var(--display);margin:40px 0 6px;color:var(--gold)}
+.lede{color:var(--mute);max-width:820px;font-size:15px}
+.sw{display:flex;gap:8px;margin:16px 0 10px;align-items:center}
+.sw button{font:600 13px var(--body);padding:7px 16px;border-radius:8px;border:1px solid var(--line);background:#131316;color:var(--fg);cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.sw span{color:var(--mute);font-size:13px;margin-left:8px}
+.frame{border:1px solid var(--line);border-radius:10px;overflow:hidden;height:760px;background:#000}
+.frame iframe{width:1280px;height:1100px;border:0;transform-origin:0 0}
+ul.ch{margin:8px 0 0;padding-left:20px;color:var(--fg);line-height:1.7;max-width:900px}
+table.t{border-collapse:collapse;margin-top:10px;font-size:13.5px;width:100%;max-width:1000px}
+.t th,.t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.t th{color:var(--mute);font-weight:600}
+.keep{color:var(--up)} .drop{color:var(--down)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+.cmp>div>b{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+pre{margin:0;background:#131316;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;line-height:1.5;white-space:pre-wrap;color:#cfc8bb}
+.foot{background:#131316;border:1px solid var(--line);border-radius:8px;padding:14px 16px;max-width:900px;margin-top:10px;font-size:13px;color:var(--mute);line-height:1.6}
+.foot b{color:var(--fg)} .foot a{color:var(--gold)}
+.ph{background:#d4b06a22;color:var(--fg);border-radius:3px;padding:0 4px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Less AI-made: what would change</h1>
+<p class="lede">Nothing here is live. The top part is the real site (your local copy) with the proposed changes laid over it; switch between Now and Proposed. The parts below it are text changes you approve or strike one by one.</p>
+
+<h2>2 + 3. Look and onboarding</h2>
+<div class="sw"><button type="button" data-m="now">Now</button><button type="button" data-m="new" aria-pressed="true">Proposed</button><span>Shown at 1280 px wide, scaled to fit.</span></div>
+<div class="frame"><iframe id="f" title="LootScout preview"></iframe></div>
+<ul class="ch">
+  <li>No warm glows or blue haze behind the page, no gradient borders or glow on the top-3 cards, no lift on hover. Plain dark, one hairline border.</li>
+  <li>Section labels read like headings ("Best farms right now"), not gold dash + spaced capitals. "NO. 1" becomes "#1". Column labels in normal case.</li>
+  <li>Gold only on what you can click or have selected (tabs, buttons, the picked row), not on labels.</li>
+  <li>Drop icons sit bare, without the round stone medallions.</li>
+  <li>Gone: the "New here?" popup, the paragraph under the farm list that explains the ranking, and the "click a farm · ↑ ↓" keyboard hint. The <b>?</b> button stays for anyone who wants the guide.</li>
+</ul>
+
+<h2>4. Tooltips: keep the ones about our own maths</h2>
+<p class="lede">Struck words lose their dotted underline and hover box (the Proposed view above already has them removed). The guide behind <b>?</b> keeps every entry.</p>
+<table class="t"><thead><tr><th>Term</th><th></th><th>Why</th></tr></thead><tbody>
+<tr><td>Trend, Loot vs entry, Biggest drops (weights), Drops rising, Few items, For sale / Fewer for sale</td><td class="keep">keep</td><td>Our own scoring; nobody can guess it.</td></tr>
+<tr><td>Against holding divines, Usual price, Past its sell-day high, Bad league, Rose in, Usual path</td><td class="keep">keep</td><td>The Investments model is new to everyone.</td></tr>
+<tr><td>Asking prices, Not profit per hour, Divine Orb in chaos, Typical item in chaos</td><td class="keep">keep</td><td>Real caveats / market facts.</td></tr>
+<tr><td>Look back, Last 24h / 3d / 7d, Since then, Compare with earlier prices</td><td class="drop">drop</td><td>Self-explanatory.</td></tr>
+<tr><td>Traded / listed, Rarely traded, Chart</td><td class="drop">drop</td><td>Every PoE trader knows these.</td></tr>
+</tbody></table>
+
+<h2>5. Code comments: say what a maintainer needs, once</h2>
+<div class="cmp">
+<div><b>Now (js/detail.js)</b><pre>// Detail panel for one item or one farm: price chart over the chosen window with a hover/touch/keyboard
+// crosshair, a chaos/divine toggle and volume (or listings) underneath. Opened from any element with
+// data-item="Category|id" or data-farm="Farm name" (wired in app.js). It shows as a drawer (bottom sheet on
+// phones), or, when a tab docks it with setDock(el) and the screen is wide, inside that element instead
+// (the Farms tab's right-hand pane), where it stays open and has no close button.</pre></div>
+<div><b>Proposed</b><pre>// Item / farm detail drawer with the price chart.
+// Opened by data-item / data-farm clicks (app.js).</pre></div>
+<div><b>Now (fetch.yml)</b><pre># Only the site goes to Pages (not scripts, mockups, notes or the workflow). Every local module
+# import (static and import()) and the stylesheet get ?v=&lt;commit&gt;, so a deploy never mixes old and
+# new files from the browser cache, and __SITE__ (absolute URL for link previews) becomes the Pages URL.</pre></div>
+<div><b>Proposed</b><pre># Copy the site, cache-bust module URLs with ?v=&lt;commit&gt;, fill in __SITE__.</pre></div>
+</div>
+<p class="lede" style="margin-top:10px">Same treatment across js/, scripts/ and the workflow: drop history ("before Dec 2026 this was…"), drop restating what the next line does, keep the why where it isn't obvious. CLAUDE.md keeps the long explanations, since it's local only once the repo is disconnected.</p>
+
+<h2>6. A person behind it</h2>
+<p class="lede">Footer additions (also shown in the Proposed view). <span class="ph">Highlighted</span> parts are yours to write: I won't invent why you built it.</p>
+<div class="foot">
+  <b>LootScout</b> is a side project by Wispforge. <span class="ph">I built it because … (one sentence, your words)</span>
+  Ideas or a wrong price? <a href="#">Tell me on <span class="ph">Discord / Reddit / email</span></a>.<br>
+  <b>What's new</b> · 9 Dec: first visit downloads about half as much · 8 Dec: Investments tab · 5 Dec: renamed to LootScout<br>
+  Price data from poe.ninja, pulled hourly. Past-league prices: poe.ninja data dumps, CC BY-SA 3.0. Not affiliated with or endorsed by Grinding Gear Games.
+</div>
+</div>
+
+<script>
+const DROP = new Set(["window", "short", "mid", "long", "since", "compare", "traded", "thin", "value"]);
+const f = document.getElementById("f");
+let mode = "new";
+function fit() { const w = f.parentElement.clientWidth; f.style.transform = `scale(${w / 1280})`; f.parentElement.style.height = Math.round(1100 * w / 1280) + "px"; }
+function apply() {
+  const d = f.contentDocument; if (!d || mode !== "new") return;
+  const l = d.createElement("link"); l.rel = "stylesheet"; l.href = "/mockups/human/proposal.css"; d.head.append(l);
+  const fix = () => {
+    d.querySelectorAll("[data-gl]").forEach(e => { if (DROP.has(e.dataset.gl)) { e.removeAttribute("data-gl"); e.removeAttribute("tabindex"); e.style.textDecoration = "none"; e.style.cursor = "inherit"; } });
+    d.querySelectorAll(".rk").forEach(e => { if (/^NO\. /.test(e.textContent)) e.textContent = "#" + e.textContent.slice(4); });
+    const ft = d.querySelector("footer");
+    if (ft && !ft.querySelector(".human")) ft.insertAdjacentHTML("afterbegin", '<p class="human"><b>LootScout</b> is a side project by Wispforge. <span class="ph">I built it because …</span> Ideas or a wrong price? <a href="#">Tell me on <span class="ph">Discord</span></a>. <a href="#">What\'s new</a></p>');
+  };
+  fix(); new MutationObserver(fix).observe(d.body, { childList: true, subtree: true });
+}
+function load() {
+  if (mode === "now") { try { localStorage.removeItem("hint"); } catch {} }
+  f.src = "/?m=" + mode + "&r=" + Date.now();
+}
+f.addEventListener("load", apply);
+document.querySelectorAll(".sw button").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll(".sw button").forEach(x => x.setAttribute("aria-pressed", x === b)); load(); });
+addEventListener("resize", fit); fit(); load();
+</script>
+</body>
+</html>

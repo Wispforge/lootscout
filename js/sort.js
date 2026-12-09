@@ -1,9 +1,5 @@
-// Click-to-sort for every table (th) and expandable list (.lhead spans) inside #view and the detail
-// panel. Values come from a cell's data-t (text) or data-v (number) if set, else its first visible line: prices
-// ("2.3 div", "156c"), percentages and counts are read as numbers, anything else as text; "–" and
-// empty cells always sort last. First click sorts numbers high→low (text A→Z), the next reverses.
-// A sort is remembered per table (data-sort-id, else its header text + position) and re-applied when
-// the tab re-renders. A tab's own sort control should call clearSorts().
+// Click-to-sort for every table and list header. Values from data-v / data-t, else the cell's text.
+// Sorts are remembered per table and re-applied after a re-render.
 import { state } from "./state.js";
 
 const saved = new Map();   // key -> {col, dir: 1 | -1}

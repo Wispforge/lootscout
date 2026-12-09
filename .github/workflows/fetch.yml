@@ -1,9 +1,7 @@
 name: Fetch prices and deploy
 
 on:
-  # The real hourly clock is an outside timer (cron-job.org) calling workflow_dispatch at :07 with
-  # inputs.source = "timer": GitHub's own schedule skips most runs on small repos. That schedule
-  # stays as a backup at :37; both kinds of run are skipped when the last pull is under 50 min old.
+  # Hourly: cron-job.org dispatches at :07 (source=timer); this schedule is the :37 backup.
   schedule:
     - cron: "37 * * * *"
   workflow_dispatch:
@@ -17,33 +15,30 @@ on:
     paths-ignore: ["data/**", "icons/**"]
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: fetch-and-deploy
   cancel-in-progress: false
 
 jobs:
-  # Timer and schedule runs only: is the last pull older than 50 minutes?
+  # Timer/schedule runs go ahead only if the live site's prices are 50+ min old.
   check:
     runs-on: ubuntu-latest
+    permissions: {}
     outputs:
       run: ${{ steps.age.outputs.run }}
     steps:
-      - uses: actions/checkout@v7
-        if: github.event_name == 'schedule' || inputs.source == 'timer'
-        with:
-          ref: main
-          sparse-checkout: data/latest.json
-          sparse-checkout-cone-mode: false
       - id: age
+        env:
+          EVENT: ${{ github.event_name }}
+          SOURCE: ${{ inputs.source }}
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ] && [ "${{ inputs.source }}" != "timer" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          T=$(node -e 'try{console.log(Math.floor(Date.parse(JSON.parse(require("fs").readFileSync("data/latest.json","utf8")).t)/1000))}catch{console.log(0)}')
+          if [ "$EVENT" != "schedule" ] && [ "$SOURCE" != "timer" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          T=$(curl -sfL --max-time 20 "https://$OWNER.github.io/${GITHUB_REPOSITORY#*/}/data/latest.json?t=$(date +%s)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(Math.floor(Date.parse(JSON.parse(s).t)/1000)||0)}catch{console.log(0)}})')
           AGE=$(( ($(date +%s) - T) / 60 ))
-          echo "Last pull $AGE min ago"
+          echo "Live prices $AGE min old"
           if [ "$AGE" -ge 50 ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
 
   fetch:
@@ -51,9 +46,12 @@ jobs:
     if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     steps:
-      # Always the tip of main, not the commit that triggered the run: a push-triggered run queued
-      # behind an hourly run would otherwise start from data older than the bot's last commit.
+      # Tip of main, not the triggering commit, so a queued run starts from the newest data.
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -78,22 +76,39 @@ jobs:
           git add data icons
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Prices $(date -u +'%Y-%m-%d %H:00') UTC"
-          # If main moved meanwhile, replay our pull on top; on a data conflict this run's (newer)
-          # prices win ("theirs" is our commit during a rebase).
+          # Rebase onto main if it moved; on conflict this run's prices win.
           for i in 1 2 3; do git pull --rebase -X theirs --quiet && git push && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
           exit 1
 
-      # Only the site goes to Pages (not scripts, mockups, notes or the workflow). Every local module
-      # import and the stylesheet get ?v=<commit>, so a deploy never mixes old and new files from
-      # the browser cache, and __SITE__ (absolute URL for link previews) becomes the Pages URL.
+      # WebP icons, cached so only new ones are converted.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/webp
+          key: webp-${{ hashFiles('data/icons.json') }}
+          restore-keys: webp-
+      - name: Convert icons
+        id: webp
+        continue-on-error: true   # on failure the site keeps the PNGs
+        run: npm i --no-save --no-package-lock --silent sharp@0.34 && node scripts/webp.mjs .cache/webp
+
+      # Copy the site, cache-bust module URLs with ?v=<commit>, fill in __SITE__.
       - name: Build site
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          WEBP: ${{ steps.webp.outcome }}
         run: |
           V=$(git rev-parse --short HEAD)
           mkdir _site
-          cp -r index.html 404.html favicon.svg og.jpg css js data icons fonts _site/
-          find _site/js -name '*.js' -exec sed -i -E "s#(from \"\.\.?/[^\"]+\.js)\"#\1?v=$V\"#g" {} +
+          cp -r index.html 404.html favicon.svg og.jpg css js data fonts _site/
+          rm _site/data/icons.json   # only fetch.mjs reads it
+          if [ "$WEBP" = "success" ]; then
+            mkdir _site/icons && cp .cache/webp/*.webp _site/icons/
+            sed -i 's#ICON_EXT = "png"#ICON_EXT = "webp"#' _site/js/config.js
+          else
+            cp -r icons _site/
+          fi
+          node scripts/rollup.mjs _site
+          find _site/js -name '*.js' -exec sed -i -E "s#((from |import\()\"\.\.?/[^\"]+\.js)\"#\1?v=$V\"#g" {} +
           sed -i -E "s#(href=\"css/style\.css)\"#\1?v=$V\"#; s#(src=\"js/app\.js)\"#\1?v=$V\"#; s#__SITE__#${SITE_URL%/}#g" _site/index.html
           sed -i "s#__SITE__#${SITE_URL%/}#g" _site/404.html
           grep -c "?v=$V" _site/index.html
@@ -102,9 +117,16 @@ jobs:
         with:
           path: _site
 
+      # One retry: deploys occasionally fail on a GitHub hiccup.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}

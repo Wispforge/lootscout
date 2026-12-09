@@ -1,4 +1,4 @@
-// Loading the JSON the GitHub Action commits. All URLs are relative to the site.
+// Loads the JSON the workflow publishes. URLs are relative to the site.
 import { CORE } from "./config.js";
 
 const bust = () => "?t=" + Date.now();
@@ -32,6 +32,24 @@ export function loadSnapshot(slug, key) {
   const k = slug + "/" + key;
   if (!snapCache.has(k)) snapCache.set(k, getJson(`data/history/${k}.json`).catch(e => { snapCache.delete(k); throw e; }));
   return snapCache.get(k);
+}
+
+/** One file holding every snapshot a quick window needs (built at deploy by scripts/rollup.mjs):
+ *  {keys, t, div, cols, p: [per col: price per key], v: [per col: volume per key]}. Its snapshots go
+ *  into the same cache loadSnapshot reads, so the window then needs no single-file downloads. */
+const rollCache = new Map();
+export function loadRollup(slug, k) {
+  if (!["24h", "3d", "7d", "league"].includes(k)) return Promise.resolve();
+  const id = slug + "/" + k;
+  if (!rollCache.has(id)) rollCache.set(id, getJson(`data/history/${slug}/roll-${k}.json`).then(r => {
+    r.keys.forEach((key, j) => {
+      const p = {};
+      r.cols.forEach((c, i) => { if (r.p[i][j] != null) p[c] = [r.p[i][j], r.v[i][j]]; });
+      const ck = slug + "/" + key;
+      if (!snapCache.has(ck)) snapCache.set(ck, Promise.resolve({ t: r.t[j], div: r.div[j], p }));
+    });
+  }).catch(() => {}));
+  return rollCache.get(id);
 }
 
 export const keyTime = key => Date.parse(key.replace("/", "T") + ":00:00Z");

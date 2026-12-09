@@ -5,6 +5,8 @@ export const EX = ["Currency", "Fragment", "DivinationCard", "Essence", "Fossil"
 export const ST = ["Beast", "Map", "BlightedMap", "BlightRavagedMap", "UniqueMap", "Invitation", "Wombgift", "Corpse"];
 /** Farm categories: the ones every current tab and the market median use. */
 export const CORE = [...EX, ...ST];
+/** Icon file type: the deploy converts icons/*.png to WebP and changes this to "webp" (.github/workflows/fetch.yml). */
+export const ICON_EXT = "png";
 
 export const LABEL = { Currency: "Currency", Fragment: "Fragments", DivinationCard: "Div cards", Essence: "Essences", Fossil: "Fossils", Resonator: "Resonators", DeliriumOrb: "Delirium orbs", Oil: "Oils", Thread: "Threads", Artifact: "Artifacts", Omen: "Omens", Tattoo: "Tattoos", Runegraft: "Runegrafts", AllflameEmber: "Allflame embers", Astrolabe: "Astrolabes", EnshroudingCrystal: "Enshrouding crystals", Ducat: "Ducats", Beast: "Beasts", Map: "Maps", BlightedMap: "Blighted maps", BlightRavagedMap: "Blight-ravaged maps", UniqueMap: "Unique maps", Invitation: "Invitations", Wombgift: "Wombgifts", Corpse: "Corpses", SkillGem: "Skill gems", UniqueWeapon: "Unique weapons", UniqueArmour: "Unique armours", UniqueAccessory: "Unique accessories", UniqueJewel: "Unique jewels", UniqueFlask: "Unique flasks", UniqueRelic: "Unique relics", ClusterJewel: "Cluster jewels", BaseType: "Base types", ForbiddenJewel: "Forbidden jewels", ValdoMap: "Valdo maps", IncursionTemple: "Incursion temples" };
 

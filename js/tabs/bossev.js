@@ -1,6 +1,4 @@
-// Bosses: how each pinnacle / uber boss's entry price and drop prices moved over the chosen window.
-// No profit per kill: drop rates are not public (see js/bossdata.js). Entry and drop lists live in
-// js/bossdata.js; uniques/gems/viscera come from latest.boss. See CLAUDE.md "Bosses".
+// Bosses: entry cost and drop prices over the window (no profit per kill: drop rates aren't public).
 import { BOSSES_DATA, SOURCES, VISCERA_SRC, dropsOf } from "../bossdata.js";
 import { state } from "../state.js";
 import { adjusted, changes, clamp, isStash, liquid } from "../metrics.js";
@@ -89,10 +87,10 @@ const BOSS_TAB = {
     const key = { gap: r => r.gap, drops: r => r.dch.long, entry: r => r.ech.long, cost: r => r.cost }[opts.sort];
     rows.sort(key ? (a, z) => (key(z) ?? -Infinity) - (key(a) ?? -Infinity) : (a, z) => a.b.name.localeCompare(z.b.name));
     const sel = (id, map, cur, label) => `<label><span>${label}</span><select id="${id}">${Object.entries(map).map(([k, v]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
-    return `<div class="fmain"><div class="eyebrow">Bosses <span class="mute">loot vs entry, last ${L.long}</span><span class="kbd">click a boss for its entry and drops · <kbd>↑</kbd> <kbd>↓</kbd> next boss</span></div>
+    return `<div class="fmain"><div class="eyebrow">Bosses <span class="mute">loot vs entry, last ${L.long}</span></div>
   <p class="lead"><b>Loot vs entry</b> above 0% means the boss's drops got pricier than what it costs to enter, so running it pays better than it did ${L.long} ago. Prices only: drop rates are not public, so this is not profit per kill. Pick a boss for every entry item and drop.</p>
   <div class="bctl controls">${sel("bsort", SORTS, opts.sort, "Sort by")}${sel("btier", TIERS, opts.tier, "Show")}</div>
-  <div class="list bev"><div class="lhead"><span>Boss</span><span class="opt">Top drops</span><span class="r">Entry cost</span><span class="r">Entry, last ${L.long}</span><span class="r">Loot, last ${L.long}</span><span class="r"${gl("entryvs")}>Loot vs entry</span></div>
+  <div class="list bev"><div class="lhead"><span>Boss</span><span class="opt tdh">Top drops</span><span class="r">Entry cost</span><span class="r">Entry, last ${L.long}</span><span class="r">Loot, last ${L.long}</span><span class="r"${gl("entryvs")}>Loot vs entry</span></div>
   ${rows.map(r => {
       const b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
       const carry = read("bossev.carry." + b.id);

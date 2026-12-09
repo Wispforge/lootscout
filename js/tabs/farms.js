@@ -1,6 +1,4 @@
-// Farms tab: the best 3 as cards, each with a one-line plain-English reason, then every farm in a compact
-// ranked list. Clicking a farm opens its detail (chart, drops) in the drawer (js/detail.js); on wide screens
-// the drawer is non-modal, so another farm swaps it and ↑/↓ walk the list while it is open.
+// Farms: top 3 as cards, then every farm as a row. A click opens the farm's drawer.
 import { FARMS } from "../config.js";
 import { state } from "../state.js";
 import { basket } from "../metrics.js";
@@ -31,10 +29,10 @@ function reason(r) {
 
 function hero({ f, r }, i, key) {
   const top = topDrops(r, 4), L = state.tl.labels;
-  return `<article class="hc" data-farm="${esc(f.name)}" data-row="${esc(f.name)}" role="button" tabindex="0" aria-label="${esc(f.name)}: open its chart"><div class="glow"></div>
-  <div class="top"><div><div class="rk">NO. ${i + 1}</div><h3>${esc(f.name)}</h3></div></div>
+  return `<article class="hc" data-farm="${esc(f.name)}" data-row="${esc(f.name)}" role="button" tabindex="0" aria-label="${esc(f.name)}: open its chart">
+  <div class="top"><div><div class="rk">#${i + 1}</div><h3>${esc(f.name)}</h3></div></div>
   <div class="mid"><div class="cluster">${top.map(t => `<span title="${esc(t.it.n)} · ${price(t.it.p)}">${icon(t.it, t.c, 48)}</span>`).join("")}</div>
-    <div class="big">${pct(r[key])}<small${gl(key === "score" ? "momentum" : key)}>${sortName(key)}${r.since != null ? ` · since then ${pct(r.since)}` : ""}</small></div></div>
+    <div class="big">${pct(r[key])}<small${key === "score" ? gl("momentum") : ""}>${sortName(key)}${r.since != null ? ` · since then ${pct(r.since)}` : ""}</small></div></div>
   <p class="why">${reason(r)}</p>
   ${spark(r.idx, f.name + " drop value", 300, 40, r.long, true)}
   <div class="trio"><div><small>Last ${L.short}</small>${pct(r.short)}</div><div><small>Last ${L.mid}</small>${pct(r.mid)}</div><div><small>Last ${L.long}</small>${pct(r.long)}</div></div></article>`;
@@ -60,12 +58,11 @@ export default {
     const rows = all.filter(x => !x.r.empty).sort((a, b) => b.r[key] - a.r[key]);
     const missing = all.filter(x => x.r.empty).map(x => x.f.name);
     const vs = `<span${gl("changes")}>chaos price</span>`;
-    return `<div class="fmain farms">  <div class="eyebrow">Best farms right now <span class="mute">ranked by <span${gl(key === "score" ? "momentum" : key)}>${sortName(key)}</span>, ${vs}</span></div>
+    return `<div class="fmain farms">  <div class="eyebrow">Best farms right now <span class="mute">ranked by <span${key === "score" ? gl("momentum") : ""}>${sortName(key)}</span>, ${vs}</span></div>
   <div class="top3">${rows.slice(0, 3).map((x, i) => hero(x, i, key)).join("")}</div>
-  <div class="eyebrow">Every farm <span class="mute">${rows.length} farms · changes ${vs}</span><span class="kbd">click a farm for its chart · <kbd>↑</kbd> <kbd>↓</kbd> next farm</span></div>
-  <div class="list flist${since ? " since" : ""}"><div class="lhead"><span>#</span><span>Farm</span><span class="opt" data-tip="The farm's most valuable drop and its price now">Top drop</span><span${gl("value")}>Chart, ${L.long}</span><span class="r"${gl("short")}>Last ${L.short}</span><span class="r"${gl("mid")}>Last ${L.mid}</span><span class="r"${gl("long")}>Last ${L.long}</span>${since ? `<span class="r"${gl("since")}>Since then</span>` : ""}</div>
+  <div class="eyebrow">Every farm <span class="mute">${rows.length} farms · changes ${vs}</span></div>
+  <div class="list flist${since ? " since" : ""}"><div class="lhead"><span>#</span><span>Farm</span><span class="opt tdh" data-tip="The farm's most valuable drop and its price now">Top drop</span><span>Chart, ${L.long}</span><span class="r">Last ${L.short}</span><span class="r">Last ${L.mid}</span><span class="r">Last ${L.long}</span>${since ? `<span class="r">Since then</span>` : ""}</div>
   ${rows.map((x, i) => row(x, i, since)).join("")}</div>
-  <p class="lead">Ranked by how the value of each farm's drops has moved over the last ${longH(state.tl.W)}. A farm's change is the average chaos price change of its drops, weighted by how much each trades. It tracks prices, <span${gl("profit")}>not profit per hour</span>. Pick a farm to see its chart and which items count.</p>
   ${missing.length ? `<p class="small mute missing">No usable price history right now: ${missing.map(esc).join(", ")}.</p>` : ""}</div>`;
   },
   mount(root) { wireRows(root); },   // no docked pane: a farm opens the detail drawer on click

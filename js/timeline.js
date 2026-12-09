@@ -1,9 +1,7 @@
-// Time windows. A window (6 h … since league start) becomes a grid of at most ~50 points in time.
-// Each point is read from the hourly history snapshot for that hour, so only those files are
-// downloaded. Where history does not reach back yet, the point comes from poe.ninja's daily
-// 7-day sparkline instead (src "spark"), and the page says so. See CLAUDE.md "Time windows".
+// Time windows: a grid of at most ~50 points, each read from that hour's snapshot, or from
+// poe.ninja's 7-day sparkline where history doesn't reach. See CLAUDE.md "Time windows".
 import { state } from "./state.js";
-import { loadSnapshot, keyTime } from "./data.js";
+import { loadSnapshot, loadRollup, keyTime } from "./data.js";
 import { LEAGUE_START } from "./config.js";
 
 export const WINDOWS = [
@@ -23,31 +21,31 @@ const hourKey = ms => new Date(ms).toISOString().slice(0, 13).replace("T", "/");
 export const fmtTime = ms => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Hours the picked window asks for (before clipping to what is on record). */
-function requestedHours(w, nowMs, keys) {
+function requestedHours(w, nowMs, keys, slug) {
   if (w.k === "custom") return Math.max(3, Math.min(2160, Math.round(w.custom || 24)));
   if (w.k === "league") {
-    const fixed = LEAGUE_START[state.snap.slug];
+    const fixed = LEAGUE_START[slug];
     const start = fixed ? Date.parse(fixed) : Math.min(keys.length ? keyTime(keys[0]) : nowMs, nowMs - SPARK_REACH * H);
     return Math.max(3, Math.round((nowMs - start) / H));
   }
   return WINDOWS.find(x => x.k === w.k)?.h ?? 24;
 }
 
-/** Builds the grid for state.window and downloads the snapshots it needs. onProgress(done, total). */
-export async function buildTimeline(onProgress) {
-  const snap = state.snap, keys = state.index?.snapshots || [];
-  const nowMs = Math.floor(Date.parse(snap.t) / H) * H;            // the hour of the latest pull
+/** The grid for window w: which hour each point reads. Pure (no state, no downloads), so
+ *  scripts/rollup.mjs can work out the same snapshot list at deploy time. */
+export function planGrid(w, slug, nowIso, keys) {
+  const nowMs = Math.floor(Date.parse(nowIso) / H) * H;              // the hour of the latest pull
   const have = new Set(keys.filter(k => keyTime(k) < nowMs));        // the latest pull itself is latest.json
   const hist = [...have].sort();
   const histSpan = hist.length ? Math.round((nowMs - keyTime(hist[0])) / H) : 0;
-  const requested = requestedHours(state.window, nowMs, keys);
+  const requested = requestedHours(w, nowMs, keys, slug);
   const W = Math.min(requested, Math.max(histSpan, SPARK_REACH));    // nothing is known before this
   const hS = Math.max(1, Math.round(W / 7)), hM = Math.min(W, Math.max(hS, Math.round(3 * W / 7)));
   const step = Math.max(1, Math.ceil(W / MAX_POINTS)), tol = Math.max(1, Math.floor(step / 2));
 
   const agos = new Set([0, hS, hM, W]);
   for (let a = step; a < W; a += step) agos.add(a);
-  let pts = [...agos].sort((x, y) => y - x).map(a => {
+  const pts = [...agos].sort((x, y) => y - x).map(a => {
     if (a === 0) return { a, t: nowMs, src: "now" };
     const target = nowMs - a * H;
     for (let d = 0; d <= tol; d++) for (const s of d ? [-1, 1] : [1]) {
@@ -56,6 +54,16 @@ export async function buildTimeline(onProgress) {
     }
     return { a, t: target, src: a <= SPARK_REACH ? "spark" : "none" };
   });
+  return { nowMs, hist, histSpan, requested, W, hS, hM, step, pts };
+}
+
+/** Builds the grid for state.window and downloads the snapshots it needs. onProgress(done, total). */
+export async function buildTimeline(onProgress) {
+  const snap = state.snap;
+  const { nowMs, hist, histSpan, requested, hS, hM, step, pts: grid } = planGrid(state.window, snap.slug, snap.t, state.index?.snapshots || []);
+  let pts = grid;
+  // the deploy bundles the quick windows' snapshots into one file each (scripts/rollup.mjs); fine if it is missing
+  if (pts.some(p => p.src === "hist")) await loadRollup(snap.slug, state.window.k);
 
   // download what the grid needs, a few at a time; a missing file falls back like a gap in history
   const need = [...new Set(pts.filter(p => p.src === "hist").map(p => p.key))], got = new Map(), queue = [...need];
