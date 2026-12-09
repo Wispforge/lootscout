@@ -1,0 +1,30 @@
+/* Proposed "less AI-made" look, injected over the real site by mockups/human/index.html. Not deployed. */
+
+/* 2. plain stone instead of glows: no radial light, no gradient borders, gold only on things you can click or have selected */
+body{background:#0c0c0e !important}
+.logo::before{box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 9px var(--gold)}
+
+.eyebrow{font:600 16px var(--body);letter-spacing:0;text-transform:none;color:var(--fg);margin-top:14px}
+.eyebrow::before{display:none}
+.eyebrow .mute{font-size:13px;letter-spacing:0}
+.sub{letter-spacing:0;text-transform:none;font-size:14px;color:var(--fg)}
+.wlbl{letter-spacing:0 !important;text-transform:none !important;font-size:13px !important}
+.rk{letter-spacing:0;font-size:13px}
+
+.hc{background:#131316;border:1px solid #26231f;transition:border-color .15s}
+.hc::before,.hc .glow{display:none}
+.hc:hover{transform:none;box-shadow:none;border-color:var(--gold2)}
+.top3 .hc.sel{box-shadow:none;border-color:var(--gold)}
+.cluster span{background:none;border:0;box-shadow:none;width:46px;height:46px;margin-right:2px}
+.trio small{letter-spacing:0;text-transform:none;font-size:12px}
+.lhead{letter-spacing:0;text-transform:none;font-size:12.5px}
+th{letter-spacing:0 !important;text-transform:none !important}
+
+/* 3. no onboarding popup, no explainer paragraph under the list, no keyboard hint */
+#hint{display:none !important}
+#view .farms>p.lead,#view .kbd{display:none !important}
+
+/* 6. a person behind it */
+.human{margin-top:8px;color:var(--fg)}
+.human a{color:var(--gold)}
+.human .ph{background:#d4b06a22;border-radius:3px;padding:0 4px}

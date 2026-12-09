@@ -1,7 +1,4 @@
-// Plain-language explanations of the site's terms: hover, focus or tap any element with data-gl="<key>"
-// (or data-tip="<text>") to see one in the shared tooltip (#tip).
-// The "How to read this" guide under the header (#guide) is built from the same entries.
-// Texts are functions so they can quote the current window's horizons.
+// Term explanations: tooltips for data-gl / data-tip, and the "How to read this" guide.
 import { state } from "./state.js";
 import { longH } from "./timeline.js";
 const $ = id => document.getElementById(id);   // local copies: ui.js imports this module
@@ -84,7 +81,7 @@ export function renderGuide() {
   const card = (key, extra = "", title) => { const [t, d] = entry(key); return `<div class="gcard"><h4>${esc(title || t)}</h4><p>${d}</p>${extra}</div>`; };
   if (state.tab === "invest") {   // the Investments tab reads differently: league days and divines, not a time window
     box.innerHTML = `<div class="ghead"><div class="eyebrow">How to read this</div><button type="button" class="lnk gclose" aria-label="Hide the guide">Hide ✕</button></div>
-    <p class="glead">This tab compares <b>this league with the last 11</b>, day by day from launch. It shows which items usually gain value against divines through a league, whether they already cost more than usual today, and what a budget would have bought and made in past leagues. It is history, <b>not a forecast</b>: leagues differ, and in-game currency only. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
+    <p class="glead">This tab compares <b>this league with the last 11</b>, day by day from launch. It shows which items usually gain value against divines through a league, whether they already cost more than usual today, and what a budget would buy now. Every return is against holding divines: 0% means you would have done as well keeping them. It is history, <b>not a forecast</b>: leagues differ, and in-game currency only. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
     <div class="ggrid">${card("vsdiv")}${card("usual")}${card("badleague")}${card("band")}${card("ceiling")}${card("asking")}</div>`;
     box.querySelector(".gclose").onclick = () => toggleGuide(false);
     return;

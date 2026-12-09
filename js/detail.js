@@ -1,8 +1,4 @@
-// Detail panel for one item or one farm: price chart over the chosen window with a hover/touch/keyboard
-// crosshair, a chaos/divine toggle and volume (or listings) underneath. Opened from any element with
-// data-item="Category|id" or data-farm="Farm name" (wired in app.js). It shows as a drawer (bottom sheet on
-// phones), or, when a tab docks it with setDock(el) and the screen is wide, inside that element instead
-// (the Farms tab's right-hand pane), where it stays open and has no close button.
+// Item / farm detail drawer with the price chart. Opened by data-item / data-farm clicks (app.js).
 import { state } from "./state.js";
 import { FARMS, LABEL } from "./config.js";
 import { basket, adjusted, changes, supply, isStash, liquid, byId, divSeries, find } from "./metrics.js";
@@ -172,7 +168,7 @@ function render() {
     vol = volSeries(cur.c, it);
     volLabel = isStash(cur.c) ? "Listings" : "Traded (chaos)";
     valFmt = v => cunit === "div" ? (v >= 10 ? num(v) : v.toPrecision(3)) + " div" : num(v) + "c";
-    head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin" data-gl="thin" tabindex="0">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
+    head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
     stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? num(it.p) + "c" : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
       + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : num(it.v || 0) + "c"}</b>`)
       + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long")

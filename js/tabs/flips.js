@@ -1,7 +1,4 @@
-// Flips: gem levelling spreads and the expected value of a Vaal Orb on the finished gem, from the
-// SkillGem rows of extra.json. Rules and assumptions are in CLAUDE.md "Flips"; the Vaal odds are
-// FLIP_VAAL below. Prices are poe.ninja asking prices, so every number here is an upper bound on
-// what a sale really brings. Every column sorts on click (js/sort.js).
+// Flips: recipes (combine, essences, oils) and gem levelling / Vaal EV. Asking prices, so upper bounds.
 import { state } from "../state.js";
 import { loadExtra } from "../data.js";
 import { esc, price, icon, ago, itemLink } from "../ui.js";

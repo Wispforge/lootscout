@@ -39,7 +39,7 @@ export default {
   id: "items",
   label: "All items",
   render() {
-    return `<div class="fmain prices"><div class="eyebrow">All items<span class="kbd">click an item for its chart · <kbd>↑</kbd> <kbd>↓</kbd> next item</span></div><div class="filters"><input id="q" type="search" placeholder="Search items" aria-label="Search items" value="${esc(query)}"><select id="cat" aria-label="Category"><option value="">All categories</option>${Object.keys(state.snap.cats).map(c => `<option value="${esc(c)}" ${c === cat ? "selected" : ""}>${esc(LABEL[c] || c)}</option>`).join("")}</select></div><div id="list">${list()}</div></div>`;
+    return `<div class="fmain prices"><div class="eyebrow">All items</div><div class="filters"><input id="q" type="search" placeholder="Search items" aria-label="Search items" value="${esc(query)}"><select id="cat" aria-label="Category"><option value="">All categories</option>${Object.keys(state.snap.cats).map(c => `<option value="${esc(c)}" ${c === cat ? "selected" : ""}>${esc(LABEL[c] || c)}</option>`).join("")}</select></div><div id="list">${list()}</div></div>`;
   },
   mount(root) {
     const redraw = () => { $("list").innerHTML = list(); wireRows($("list")); };

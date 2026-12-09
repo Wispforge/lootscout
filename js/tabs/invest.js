@@ -1,12 +1,9 @@
-// Investments: how the watched items usually move through a league (by league day, from poe.ninja's
-// past-league dumps in data/invest/history.json), where this league stands against that, a planner for a
-// budget in divines, and how the same advice would have done in the last 8 leagues. Every return is
-// measured against holding divines. The model is js/invest.js; the watch list js/investdata.js.
-// A row opens the item in the detail drawer (registerPanel "invest" below). See CLAUDE.md "Investments".
+// Investments: how watched items usually move through a league, where this league stands, and a planner.
+// Model in js/invest.js, watch list in js/investdata.js.
 import { state } from "../state.js";
 import { EX, LEAGUE_START } from "../config.js";
 import { WATCH, INVEST_LEAGUES } from "../investdata.js";
-import { leagueDay, summary, standing, ceiling, band, plan, backtest, unitCap } from "../invest.js";
+import { leagueDay, summary, standing, ceiling, band, plan, unitCap } from "../invest.js";
 import { loadExtra, loadSnapshot } from "../data.js";
 import { esc, pct, icon, rarity } from "../ui.js";
 import { registerPanel, openPanel, wireRows, refreshDetail } from "../detail.js";
@@ -130,19 +127,6 @@ function planBox() {
     ${P.skipped.length ? `<details class="iskip"><summary>Why ${P.skipped.length} items are left out</summary><ul>${P.skipped.map(s => `<li>${nameOf(byId(s.id))}: ${why(s.why)}</li>`).join("")}</ul></details>` : ""}`;
 }
 
-function backtestBox() {
-  if (D.day >= opts.sell) return "";
-  const caps = Object.fromEntries(D.items.map(it => [it.id, it.cap]));
-  const B = backtest(hist, NAMES, D.items.map(it => it.id), { budget: opts.budget, buy: D.day, sell: opts.sell, caps });
-  if (!B.length) return "";
-  const max = Math.max(...B.map(x => Math.abs(x.r)), .01), wins = B.filter(x => x.r > 0).length;
-  return `<section class="ibt"><h2>How this advice would have done</h2>
-    <p>Following this page on day ${D.day} of each of the last ${B.length} leagues with ${dv(opts.budget)} div, using only the leagues before each one, buying no more than this league's market takes, and selling on day ${opts.sell}. It beat holding divines in ${wins} of ${B.length}${B.slice(-4).reduce((a, x) => a + x.r, 0) < B.slice(0, 4).reduce((a, x) => a + x.r, 0) ? ", but by less in the newest leagues" : ""}.</p>
-    <div class="btrow hd"><span>League</span><span>Against holding divines</span><span class="r">divines</span><span class="r opt">chaos</span></div>
-    ${B.map(x => `<div class="btrow"><span>${esc(x.league)}</span><span class="bar0"><i class="${x.r < 0 ? "neg" : ""}" style="width:${(Math.abs(x.r) / max * 100).toFixed(1)}%"></i></span><span class="r">${pct(x.r)}</span><span class="r opt">${pct(x.rc)}</span></div>`).join("")}
-  </section>`;
-}
-
 const TAB = {
   id: "invest",
   label: "Investments",
@@ -151,10 +135,7 @@ const TAB = {
     if (!hist) return `<div class="fmain"><p class="mute" style="padding:24px 0">Loading past leagues…</p></div>`;
     if (!D || D.key !== state.snap.t + "|" + opts.sell) D = compute(D?.extra);
     if (D.day == null) return `<p class="note">This league's start date is not known yet (LEAGUE_START in js/config.js), so league days can't be counted.</p>`;
-    const holds = D.items.filter(i => i.role === "hold"), above = holds.filter(i => i.stand && i.stand.diff > .25).length;
     return `<div class="fmain invest">
-    <p class="iverdict">Day ${D.day} of ${esc(state.snap.league)}. ${above} of the ${holds.length} items people hold through a league already cost well over their usual day-${D.day} price.
-      <span>Every return here is <span${gl("vsdiv")}>against holding divines</span>: 0% means you'd have done as well keeping your divines. History is the last ${NAMES.length} leagues (${NAMES[0]} to ${NAMES.at(-1)}); the <span${gl("usual")}>usual price</span> uses the last 4. Click an item for its chart.</span></p>
     <div class="ilay"><div>
       ${group("hold", "Hold through the league", `Usually rise into the second half of a league. "Usually" and "Bad league" are for buying today and selling on day ${opts.sell}.`)}
       ${group("early", "Buy early only", "Worth it bought in the first days and sold by about day 40. Late buyers usually lose.")}
@@ -164,7 +145,6 @@ const TAB = {
       <div class="iask"><label for="ibud">I have</label><span class="money"><input id="ibud" type="text" value="${opts.budget}" inputmode="numeric" autocomplete="off" aria-label="Budget in divines"> div</span>
         <span>Sell on</span><span class="chips" role="group" aria-label="Sell day">${SELLS.map(d => `<button type="button" class="chip" data-sell="${d}" aria-pressed="${d === opts.sell}"${d <= D.day ? " disabled" : ""}>day ${d}</button>`).join("")}</span></div>
       <div id="iplan">${planBox()}</div></div></aside></div>
-    <div id="ibt">${backtestBox()}</div>
     <p class="small mute icredit">Past leagues: <a href="https://poe.ninja/poe1/data" target="_blank" rel="noopener">poe.ninja data dumps</a>, used under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> (daily prices, cleaned and turned into divines; the result is shared under the same licence). Prices are what sellers asked, not sales. In-game currency only: this is not real-money advice.</p></div>`;
   },
   mount(root) {
@@ -175,7 +155,7 @@ const TAB = {
       loadExtra().then(x => { D = { ...compute(x), extra: x }; if (root.isConnected && state.tab === "invest") { root.innerHTML = this.render(); this.mount(root); } }).catch(() => {});
       D.extra = { cats: {} };
     }
-    const redo = () => { root.querySelector("#iplan").innerHTML = planBox(); root.querySelector("#ibt").innerHTML = backtestBox(); wireRows(root); wirePlan(root); };
+    const redo = () => { root.querySelector("#iplan").innerHTML = planBox(); wireRows(root); wirePlan(root); };
     const bud = root.querySelector("#ibud");
     bud.addEventListener("input", () => { const v = Number(bud.value.replace(/[^\d.]/g, "")); if (v > 0 && v < 1e6) { opts.budget = v; store("invest.budget", v); redo(); } });
     root.querySelectorAll("[data-sell]").forEach(b => b.addEventListener("click", () => {

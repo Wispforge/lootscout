@@ -1,6 +1,4 @@
-// Price maths on the chosen time window: market median, adjusted units, farm baskets, signals, supply.
-// Rules are documented in CLAUDE.md "Scoring rules" — keep the two in sync.
-// Every series here is an array over state.tl.pts (oldest first, last = now); see js/timeline.js.
+// Price maths over the current window (state.tl). Rules: CLAUDE.md "Scoring rules".
 import { ST } from "./config.js";
 import { state } from "./state.js";
 import { priceSeries, volSeries } from "./timeline.js";

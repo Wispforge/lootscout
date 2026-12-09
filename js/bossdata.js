@@ -2,7 +2,7 @@
 // Read by the site (js/tabs/bossev.js) and by scripts/fetch.mjs (to know which uniques, gems and
 // viscera to keep hourly prices for). Plain data, no browser or Node APIs.
 //
-// - No drop rates: GGG publishes none and no source found (Dec 2026) gives per-kill rates for
+// - No drop rates: GGG publishes none and no public source gives per-kill rates for
 //   pinnacle drops, so the tab tracks price movement only, not profit per kill.
 // - Names must match poe.ninja exactly. Items poe.ninja does not price show as "not priced".
 // - Every list names its sources (keys of SOURCES).
