@@ -1,6 +1,5 @@
 // Farms: top 3 as cards, then every farm as a row. A click opens the farm's drawer.
-import { FARMS } from "../config.js";
-import { state } from "../state.js";
+import { state, G, M } from "../state.js";
 import { basket } from "../metrics.js";
 import { longH } from "../timeline.js";
 import { esc, pct, price, signedPrice, spark, icon, itemName } from "../ui.js";
@@ -54,10 +53,10 @@ export default {
   label: "Farms",
   render() {
     const key = state.sort, L = state.tl.labels, since = state.compare != null;
-    const all = FARMS.map(f => ({ f, r: basket(f) }));
+    const all = G().FARMS.map(f => ({ f, r: basket(f) }));
     const rows = all.filter(x => !x.r.empty).sort((a, b) => b.r[key] - a.r[key]);
     const missing = all.filter(x => x.r.empty).map(x => x.f.name);
-    const vs = `<span${gl("changes")}>chaos price</span>`;
+    const vs = `<span${gl("changes")}>${M().name} price</span>`;
     return `<div class="fmain farms">  <div class="eyebrow">Best farms right now <span class="mute">ranked by <span${key === "score" ? gl("momentum") : ""}>${sortName(key)}</span>, ${vs}</span></div>
   <div class="top3">${rows.slice(0, 3).map((x, i) => hero(x, i, key)).join("")}</div>
   <div class="eyebrow">Every farm <span class="mute">${rows.length} farms · changes ${vs}</span></div>

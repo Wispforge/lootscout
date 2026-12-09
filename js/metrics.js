@@ -1,14 +1,16 @@
 // Price maths over the current window (state.tl). Rules: CLAUDE.md "Scoring rules".
-import { ST } from "./config.js";
-import { state } from "./state.js";
+import { state, G } from "./state.js";
 import { priceSeries, volSeries } from "./timeline.js";
 
 export const clamp = x => Math.max(-.7, Math.min(2, x));
 export const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length ? (b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2) : 1; };
 /** Stash-priced (listing counts): farm stash categories plus the Bosses tab rows (uniques, gems, viscera). */
-export const isStash = c => ST.includes(c) || !!state.snap?.boss?.[c];
-/** Liquid enough to count: stash ≥10 listings, exchange ≥200c traded volume. */
-export const liquid = (it, c) => isStash(c) ? it.v >= 10 : it.v >= 200;
+export const isStash = c => G().ST.includes(c) || !!state.snap?.boss?.[c];
+/** Thresholds in base units for the loaded prices (js/games.js `th`): PoE1 fixed chaos, PoE2 shares of a divine. */
+let thc = null;
+export const TH = () => thc?.snap === state.snap ? thc.v : (thc = { snap: state.snap, v: G().th(state.snap?.div) }).v;
+/** Liquid enough to count: stash ≥10 listings, exchange ≥ TH().liquid traded (PoE1 200c). */
+export const liquid = (it, c) => isStash(c) ? it.v >= TH().listed : it.v >= TH().liquid;
 export const find = (c, id) => (state.snap.cats[c] || []).find(i => i.n === id || i.id === id);
 export const byId = (c, id) => (state.snap.cats[c] || state.snap.boss?.[c] || []).find(i => i.id === id);
 
@@ -16,7 +18,7 @@ export const byId = (c, id) => (state.snap.cats[c] || state.snap.boss?.[c] || []
 export function market(tl = state.tl) {
   if (!tl.market) {
     const all = [];
-    for (const c in state.snap.cats) for (const it of state.snap.cats[c]) { const s = priceSeries(c, it, tl); if (s && it.p >= 1 && liquid(it, c)) all.push(s); }
+    for (const c in state.snap.cats) for (const it of state.snap.cats[c]) { const s = priceSeries(c, it, tl); if (s && it.p >= TH().market && liquid(it, c)) all.push(s); }
     tl.market = tl.pts.map((_, i) => median(all.map(s => s[i] / s[tl.L])));
   }
   return tl.market;
@@ -57,7 +59,7 @@ export function sinceChange(c, it) {
   if (state.unit === "div") return (it.p / state.snap.div) / (o[0] / h.div) - 1;
   if (!sinceMedian.has(h)) {
     const all = [];
-    for (const k in state.snap.cats) for (const x of state.snap.cats[k]) { const p = h.p[k + "|" + x.id]; if (p && p[0] && x.p >= 1 && liquid(x, k)) all.push(x.p / p[0]); }
+    for (const k in state.snap.cats) for (const x of state.snap.cats[k]) { const p = h.p[k + "|" + x.id]; if (p && p[0] && x.p >= TH().market && liquid(x, k)) all.push(x.p / p[0]); }
     sinceMedian.set(h, median(all));
   }
   return (it.p / o[0]) / sinceMedian.get(h) - 1;

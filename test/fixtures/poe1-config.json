@@ -1,0 +1,467 @@
+{
+ "EX": [
+  "Currency",
+  "Fragment",
+  "DivinationCard",
+  "Essence",
+  "Fossil",
+  "Resonator",
+  "DeliriumOrb",
+  "Oil",
+  "Thread",
+  "Artifact",
+  "Omen",
+  "Tattoo",
+  "Runegraft",
+  "AllflameEmber",
+  "Astrolabe",
+  "EnshroudingCrystal",
+  "Ducat"
+ ],
+ "ST": [
+  "Beast",
+  "Map",
+  "BlightedMap",
+  "BlightRavagedMap",
+  "UniqueMap",
+  "Invitation",
+  "Wombgift",
+  "Corpse"
+ ],
+ "CORE": [
+  "Currency",
+  "Fragment",
+  "DivinationCard",
+  "Essence",
+  "Fossil",
+  "Resonator",
+  "DeliriumOrb",
+  "Oil",
+  "Thread",
+  "Artifact",
+  "Omen",
+  "Tattoo",
+  "Runegraft",
+  "AllflameEmber",
+  "Astrolabe",
+  "EnshroudingCrystal",
+  "Ducat",
+  "Beast",
+  "Map",
+  "BlightedMap",
+  "BlightRavagedMap",
+  "UniqueMap",
+  "Invitation",
+  "Wombgift",
+  "Corpse"
+ ],
+ "LABEL": {
+  "Currency": "Currency",
+  "Fragment": "Fragments",
+  "DivinationCard": "Div cards",
+  "Essence": "Essences",
+  "Fossil": "Fossils",
+  "Resonator": "Resonators",
+  "DeliriumOrb": "Delirium orbs",
+  "Oil": "Oils",
+  "Thread": "Threads",
+  "Artifact": "Artifacts",
+  "Omen": "Omens",
+  "Tattoo": "Tattoos",
+  "Runegraft": "Runegrafts",
+  "AllflameEmber": "Allflame embers",
+  "Astrolabe": "Astrolabes",
+  "EnshroudingCrystal": "Enshrouding crystals",
+  "Ducat": "Ducats",
+  "Beast": "Beasts",
+  "Map": "Maps",
+  "BlightedMap": "Blighted maps",
+  "BlightRavagedMap": "Blight-ravaged maps",
+  "UniqueMap": "Unique maps",
+  "Invitation": "Invitations",
+  "Wombgift": "Wombgifts",
+  "Corpse": "Corpses",
+  "SkillGem": "Skill gems",
+  "UniqueWeapon": "Unique weapons",
+  "UniqueArmour": "Unique armours",
+  "UniqueAccessory": "Unique accessories",
+  "UniqueJewel": "Unique jewels",
+  "UniqueFlask": "Unique flasks",
+  "UniqueRelic": "Unique relics",
+  "ClusterJewel": "Cluster jewels",
+  "BaseType": "Base types",
+  "ForbiddenJewel": "Forbidden jewels",
+  "ValdoMap": "Valdo maps",
+  "IncursionTemple": "Incursion temples"
+ },
+ "LEAGUE_START": {
+  "covens": "2026-11-13T19:00:00Z"
+ },
+ "FARMS": [
+  {
+   "name": "Harvest",
+   "drops": [
+    [
+     "Currency",
+     "/Crystallised Lifeforce/"
+    ]
+   ],
+   "note": "Lifeforce."
+  },
+  {
+   "name": "Essence",
+   "drops": [
+    [
+     "Essence",
+     "/./"
+    ]
+   ],
+   "inputs": [
+    [
+     "Currency",
+     "Vaal Orb",
+     1
+    ]
+   ],
+   "note": "All essences. Entry shows one Vaal Orb used to corrupt."
+  },
+  {
+   "name": "Bestiary",
+   "drops": [
+    [
+     "Beast",
+     "/./"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Bestiary Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Delirium",
+   "drops": [
+    [
+     "DeliriumOrb",
+     "/./"
+    ],
+    [
+     "Fragment",
+     "/Simulacrum/"
+    ]
+   ]
+  },
+  {
+   "name": "Legion",
+   "drops": [
+    [
+     "Fragment",
+     "/^Timeless .*(Emblem|Splinter)/"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Legion Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Breach",
+   "drops": [
+    [
+     "Currency",
+     "/Catalyst|Flesh of Xesht/"
+    ],
+    [
+     "Wombgift",
+     "/./"
+    ],
+    [
+     "Fragment",
+     "/Hivebrain Gland/"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Breach Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Ritual",
+   "drops": [
+    [
+     "Omen",
+     "/./"
+    ],
+    [
+     "Fragment",
+     "/Ritual Vessel|Ritual Splinter|Audience With The King/"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Ritual Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Expedition",
+   "drops": [
+    [
+     "Artifact",
+     "/./"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Expedition Thread",
+     1
+    ]
+   ],
+   "note": "Only artifacts are priced; logbooks are not."
+  },
+  {
+   "name": "Delve",
+   "drops": [
+    [
+     "Fossil",
+     "/./"
+    ],
+    [
+     "Resonator",
+     "/./"
+    ]
+   ]
+  },
+  {
+   "name": "Blight",
+   "drops": [
+    [
+     "Oil",
+     "/./"
+    ],
+    [
+     "BlightedMap",
+     "/Tier 1[4-6]/"
+    ],
+    [
+     "BlightRavagedMap",
+     "/./"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Blight Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Betrayal",
+   "drops": [
+    [
+     "Currency",
+     "/Veiled/"
+    ],
+    [
+     "Fragment",
+     "/Syndicate Medallion/"
+    ]
+   ],
+   "inputs": [
+    [
+     "Thread",
+     "Betrayal Thread",
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Thread farming",
+   "drops": [
+    [
+     "Thread",
+     "/./"
+    ]
+   ],
+   "note": "Selling the threads themselves."
+  },
+  {
+   "name": "Stacked decks",
+   "drops": [
+    [
+     "Currency",
+     "/^Stacked Deck$/"
+    ]
+   ],
+   "note": "Selling decks unopened."
+  },
+  {
+   "name": "Divination cards",
+   "drops": [
+    [
+     "DivinationCard",
+     "/./"
+    ]
+   ],
+   "note": "Card market as a whole, weighted by trade."
+  },
+  {
+   "name": "Eldritch altars",
+   "drops": [
+    [
+     "Currency",
+     "/Eldritch|Ember$|Ichor$/"
+    ],
+    [
+     "Invitation",
+     "/./"
+    ]
+   ]
+  },
+  {
+   "name": "Guardian and conqueror fragments",
+   "drops": [
+    [
+     "Fragment",
+     "/Fragment of (the |Constriction|Emptiness|Enslavement|Eradication|Purification|Knowledge|Shape|Terror)|Crest/"
+    ]
+   ]
+  },
+  {
+   "name": "Pinnacle boss fragments",
+   "drops": [
+    [
+     "Fragment",
+     "/^(Awakening|Reality|Devouring|Blazing|Cosmic|Decaying|Synthesising|Reverent|Lonely|Traumatic) Fragment|Maven's Writ/"
+    ]
+   ]
+  },
+  {
+   "name": "Memories and echoes",
+   "drops": [
+    [
+     "Fragment",
+     "/^(Echo|Memory) of/"
+    ]
+   ]
+  },
+  {
+   "name": "Goddess offerings",
+   "drops": [
+    [
+     "Fragment",
+     "/Goddess|Divine Vessel/"
+    ]
+   ]
+  },
+  {
+   "name": "Covens bosses",
+   "drops": [
+    [
+     "Fragment",
+     "/Cursed Poppet/"
+    ]
+   ],
+   "note": "Cursed Poppet drops from empowered pinnacle bosses (Maxroll). Viscera and the Queen's crown are not priced here."
+  },
+  {
+   "name": "Corpses",
+   "drops": [
+    [
+     "Corpse",
+     "/./"
+    ]
+   ],
+   "note": "Corpse market."
+  },
+  {
+   "name": "Tattoos",
+   "drops": [
+    [
+     "Tattoo",
+     "/./"
+    ]
+   ],
+   "note": "Market only."
+  },
+  {
+   "name": "Runegrafts",
+   "drops": [
+    [
+     "Runegraft",
+     "/./"
+    ]
+   ],
+   "note": "Market only."
+  },
+  {
+   "name": "Allflame embers",
+   "drops": [
+    [
+     "AllflameEmber",
+     "/./"
+    ]
+   ],
+   "note": "Market only."
+  },
+  {
+   "name": "Astrolabes",
+   "drops": [
+    [
+     "Astrolabe",
+     "/./"
+    ]
+   ],
+   "note": "Market only."
+  },
+  {
+   "name": "Enshrouding crystals and ducats",
+   "drops": [
+    [
+     "EnshroudingCrystal",
+     "/./"
+    ],
+    [
+     "Ducat",
+     "/./"
+    ]
+   ],
+   "note": "Market only."
+  },
+  {
+   "name": "Maps",
+   "drops": [
+    [
+     "Map",
+     "/Temple|Nightmare|Tier 16|Guardian/"
+    ],
+    [
+     "UniqueMap",
+     "/./"
+    ]
+   ]
+  },
+  {
+   "name": "Chisels and rare currency",
+   "drops": [
+    [
+     "Currency",
+     "/Maven's Chisel|Fracturing|Orb of Dominance|Awakener|Tailoring|Tempering Orb|Reflecting Mist|Soul Core/"
+    ]
+   ]
+  }
+ ]
+}

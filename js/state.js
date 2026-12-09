@@ -1,4 +1,6 @@
 // Shared mutable state. Tabs read from it; app.js writes to it.
+import { GAMES } from "./games.js";
+import { money } from "./money.js";
 export const state = {
   snap: null,        // data/latest.json (farm categories)
   index: null,       // data/history/<slug>/index.json
@@ -9,4 +11,10 @@ export const state = {
   sort: "long",      // score | short | mid | long (default: the whole window)
   since: "",         // history key "YYYY-MM-DD/HH" or ""
   tab: "farms",
+  game: "poe1",     // "poe1" | "poe2" (?game= in the URL, localStorage "game")
 };
+/** The current game's config (js/games.js). */
+export const G = () => GAMES[state.game];
+/** Money helper for the current game's unit (chaos or exalted), see js/money.js. */
+const moneys = {};
+export const M = () => moneys[G().unit] ??= money(G().unit);

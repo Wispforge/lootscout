@@ -53,6 +53,7 @@ main{margin:0 auto;padding:14px max(var(--gut),env(safe-area-inset-right)) 40px 
 #status:empty{display:none}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .facts{margin-right:6px}
+.gseg button{padding:5px 12px;min-height:30px}
 .optbtn,.qbtn{min-height:36px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--fg);font-size:13px;font-weight:600;transition:border-color .2s,background .2s}
 .optbtn{white-space:nowrap;padding:6px 14px}
 .optbtn span{color:var(--gold);font-size:11px;margin-left:2px;display:inline-block;transition:transform .2s}

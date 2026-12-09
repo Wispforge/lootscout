@@ -1,6 +1,6 @@
 // Time windows: a grid of at most ~50 points, each read from that hour's snapshot, or from
 // poe.ninja's 7-day sparkline where history doesn't reach. See CLAUDE.md "Time windows".
-import { state } from "./state.js";
+import { state, G } from "./state.js";
 import { loadSnapshot, loadRollup, keyTime } from "./data.js";
 import { LEAGUE_START } from "./config.js";
 
@@ -21,10 +21,10 @@ const hourKey = ms => new Date(ms).toISOString().slice(0, 13).replace("T", "/");
 export const fmtTime = ms => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Hours the picked window asks for (before clipping to what is on record). */
-function requestedHours(w, nowMs, keys, slug) {
+function requestedHours(w, nowMs, keys, slug, starts) {
   if (w.k === "custom") return Math.max(3, Math.min(2160, Math.round(w.custom || 24)));
   if (w.k === "league") {
-    const fixed = LEAGUE_START[slug];
+    const fixed = starts[slug];
     const start = fixed ? Date.parse(fixed) : Math.min(keys.length ? keyTime(keys[0]) : nowMs, nowMs - SPARK_REACH * H);
     return Math.max(3, Math.round((nowMs - start) / H));
   }
@@ -32,13 +32,13 @@ function requestedHours(w, nowMs, keys, slug) {
 }
 
 /** The grid for window w: which hour each point reads. Pure (no state, no downloads), so
- *  scripts/rollup.mjs can work out the same snapshot list at deploy time. */
-export function planGrid(w, slug, nowIso, keys) {
+ *  scripts/rollup.mjs can work out the same snapshot list at deploy time. starts = the game's LEAGUE_START. */
+export function planGrid(w, slug, nowIso, keys, starts = LEAGUE_START) {
   const nowMs = Math.floor(Date.parse(nowIso) / H) * H;              // the hour of the latest pull
   const have = new Set(keys.filter(k => keyTime(k) < nowMs));        // the latest pull itself is latest.json
   const hist = [...have].sort();
   const histSpan = hist.length ? Math.round((nowMs - keyTime(hist[0])) / H) : 0;
-  const requested = requestedHours(w, nowMs, keys, slug);
+  const requested = requestedHours(w, nowMs, keys, slug, starts);
   const W = Math.min(requested, Math.max(histSpan, SPARK_REACH));    // nothing is known before this
   const hS = Math.max(1, Math.round(W / 7)), hM = Math.min(W, Math.max(hS, Math.round(3 * W / 7)));
   const step = Math.max(1, Math.ceil(W / MAX_POINTS)), tol = Math.max(1, Math.floor(step / 2));
@@ -60,7 +60,7 @@ export function planGrid(w, slug, nowIso, keys) {
 /** Builds the grid for state.window and downloads the snapshots it needs. onProgress(done, total). */
 export async function buildTimeline(onProgress) {
   const snap = state.snap;
-  const { nowMs, hist, histSpan, requested, hS, hM, step, pts: grid } = planGrid(state.window, snap.slug, snap.t, state.index?.snapshots || []);
+  const { nowMs, hist, histSpan, requested, hS, hM, step, pts: grid } = planGrid(state.window, snap.slug, snap.t, state.index?.snapshots || [], G().LEAGUE_START);
   let pts = grid;
   // the deploy bundles the quick windows' snapshots into one file each (scripts/rollup.mjs); fine if it is missing
   if (pts.some(p => p.src === "hist")) await loadRollup(snap.slug, state.window.k);
@@ -94,7 +94,7 @@ export async function buildTimeline(onProgress) {
 
 function coverage(tl, hist) {
   const parts = [];
-  if (state.window.k === "league" && !LEAGUE_START[tl.snap.slug]) parts.push(`poe.ninja does not publish league start dates, so this shows everything on record: ${longH(tl.W)}.`);
+  if (state.window.k === "league" && !G().LEAGUE_START[tl.snap.slug]) parts.push(`poe.ninja does not publish league start dates, so this shows everything on record: ${longH(tl.W)}.`);
   else if (tl.requested > tl.W) parts.push(`Nothing on record reaches back ${longH(tl.requested)}; showing ${longH(tl.W)}.`);
   if (tl.sparkPts) {
     parts.push(hist.length
@@ -116,7 +116,7 @@ function sparkCurve(it) {
 }
 const sparkAt = (S, a) => { const x = Math.max(0, 7 - a / 24), i = Math.min(6, Math.floor(x)), f = x - i; return S[i] + (S[i + 1] - S[i]) * f; };
 
-/** Chaos price of an item at every grid point (gaps carried over), or null without enough data. */
+/** Price (base unit: chaos or exalted) of an item at every grid point (gaps carried over), or null without enough data. */
 export function priceSeries(c, it, tl = state.tl) {
   const key = c + "|" + it.id;
   if (tl.cache.has(key)) return tl.cache.get(key);
@@ -139,7 +139,7 @@ export function priceSeries(c, it, tl = state.tl) {
   return s;
 }
 
-/** Volume (exchange: chaos traded) or listings (stash) at every grid point; null where unknown (sparkline points). */
+/** Volume (exchange: chaos or exalted traded) or listings (stash) at every grid point; null where unknown (sparkline points). */
 export function volSeries(c, it, tl = state.tl) {
   const key = c + "|" + it.id;
   if (!tl.vcache.has(key)) tl.vcache.set(key, tl.pts.map(p => p.src === "now" ? it.v : p.src === "hist" ? (p.snap.p[key]?.[1] ?? null) : null));

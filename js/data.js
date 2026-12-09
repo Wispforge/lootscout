@@ -1,5 +1,7 @@
-// Loads the JSON the workflow publishes. URLs are relative to the site.
-import { CORE } from "./config.js";
+// Loads the JSON the workflow publishes. URLs are relative to the site; each game has its own data root
+// (PoE1 "data/", PoE2 "data/poe2/", see js/games.js).
+import { G } from "./state.js";
+const R = () => G().root;
 
 const bust = () => "?t=" + Date.now();
 async function getJson(url, fresh) {
@@ -10,8 +12,8 @@ async function getJson(url, fresh) {
 
 /** latest.json: farm categories only (CORE). */
 export async function loadLatest(fresh = false) {
-  const raw = await getJson("data/latest.json", fresh);
-  for (const c in raw.cats) if (!CORE.includes(c)) delete raw.cats[c];
+  const raw = await getJson(R() + "latest.json", fresh);
+  for (const c in raw.cats) if (!G().CORE.includes(c)) delete raw.cats[c];
   return raw;
 }
 
@@ -23,14 +25,14 @@ export function loadExtra(fresh = false) {
 }
 
 export async function loadIndex(slug, fresh = false) {
-  try { return await getJson(`data/history/${slug}/index.json`, fresh); } catch { return { snapshots: [] }; }
+  try { return await getJson(`${R()}history/${slug}/index.json`, fresh); } catch { return { snapshots: [] }; }
 }
 
 /** key = "YYYY-MM-DD/HH". Snapshots never change once written, so normal caching is fine. */
 const snapCache = new Map();
 export function loadSnapshot(slug, key) {
-  const k = slug + "/" + key;
-  if (!snapCache.has(k)) snapCache.set(k, getJson(`data/history/${k}.json`).catch(e => { snapCache.delete(k); throw e; }));
+  const k = R() + "history/" + slug + "/" + key;
+  if (!snapCache.has(k)) snapCache.set(k, getJson(`${k}.json`).catch(e => { snapCache.delete(k); throw e; }));
   return snapCache.get(k);
 }
 
@@ -40,12 +42,12 @@ export function loadSnapshot(slug, key) {
 const rollCache = new Map();
 export function loadRollup(slug, k) {
   if (!["24h", "3d", "7d", "league"].includes(k)) return Promise.resolve();
-  const id = slug + "/" + k;
-  if (!rollCache.has(id)) rollCache.set(id, getJson(`data/history/${slug}/roll-${k}.json`).then(r => {
+  const dir = R() + "history/" + slug + "/", id = dir + k;
+  if (!rollCache.has(id)) rollCache.set(id, getJson(`${dir}roll-${k}.json`).then(r => {
     r.keys.forEach((key, j) => {
       const p = {};
       r.cols.forEach((c, i) => { if (r.p[i][j] != null) p[c] = [r.p[i][j], r.v[i][j]]; });
-      const ck = slug + "/" + key;
+      const ck = dir + key;
       if (!snapCache.has(ck)) snapCache.set(ck, Promise.resolve({ t: r.t[j], div: r.div[j], p }));
     });
   }).catch(() => {}));

@@ -1,0 +1,111 @@
+// Per-game config: everything that differs between Path of Exile 1 and 2. fetch.mjs and the site both
+// read it. PoE1's values moved here unchanged from js/config.js (Dec 2026), which re-exports them.
+// Drop lists (FARMS) are editorial assumptions: see CLAUDE.md "Path of Exile 2" for PoE2's sources.
+
+/* ======================= Path of Exile 1 (chaos) ======================= */
+export const EX = ["Currency", "Fragment", "DivinationCard", "Essence", "Fossil", "Resonator", "DeliriumOrb", "Oil", "Thread", "Artifact", "Omen", "Tattoo", "Runegraft", "AllflameEmber", "Astrolabe", "EnshroudingCrystal", "Ducat"];
+export const ST = ["Beast", "Map", "BlightedMap", "BlightRavagedMap", "UniqueMap", "Invitation", "Wombgift", "Corpse"];
+/** Farm categories: the ones every current tab and the market median use. */
+export const CORE = [...EX, ...ST];
+
+export const LABEL = { Currency: "Currency", Fragment: "Fragments", DivinationCard: "Div cards", Essence: "Essences", Fossil: "Fossils", Resonator: "Resonators", DeliriumOrb: "Delirium orbs", Oil: "Oils", Thread: "Threads", Artifact: "Artifacts", Omen: "Omens", Tattoo: "Tattoos", Runegraft: "Runegrafts", AllflameEmber: "Allflame embers", Astrolabe: "Astrolabes", EnshroudingCrystal: "Enshrouding crystals", Ducat: "Ducats", Beast: "Beasts", Map: "Maps", BlightedMap: "Blighted maps", BlightRavagedMap: "Blight-ravaged maps", UniqueMap: "Unique maps", Invitation: "Invitations", Wombgift: "Wombgifts", Corpse: "Corpses", SkillGem: "Skill gems", UniqueWeapon: "Unique weapons", UniqueArmour: "Unique armours", UniqueAccessory: "Unique accessories", UniqueJewel: "Unique jewels", UniqueFlask: "Unique flasks", UniqueRelic: "Unique relics", ClusterJewel: "Cluster jewels", BaseType: "Base types", ForbiddenJewel: "Forbidden jewels", ValdoMap: "Valdo maps", IncursionTemple: "Incursion temples" };
+
+/** League start (ISO time) per poe.ninja slug, for the "Since league start" window. poe.ninja does not
+ *  publish it; GGG's league list does (startAt of https://api.pathofexile.com/leagues?type=main).
+ *  Without an entry the window covers everything on record (hourly history, else 7 days). */
+export const LEAGUE_START = {
+  covens: "2026-11-13T19:00:00Z",   // GGG league API, checked 2026-12-08
+};
+
+/* Drop lists are editorial assumptions. [category, name regex]. inputs: [category, name, qty] */
+const F = (name, drops, extra = {}) => ({ name, drops, ...extra });
+export const FARMS = [
+  F("Harvest", [["Currency", /Crystallised Lifeforce/]], { note: "Lifeforce." }),
+  F("Essence", [["Essence", /./]], { inputs: [["Currency", "Vaal Orb", 1]], note: "All essences. Entry shows one Vaal Orb used to corrupt." }),
+  F("Bestiary", [["Beast", /./]], { inputs: [["Thread", "Bestiary Thread", 1]] }),
+  F("Delirium", [["DeliriumOrb", /./], ["Fragment", /Simulacrum/]]),
+  F("Legion", [["Fragment", /^Timeless .*(Emblem|Splinter)/]], { inputs: [["Thread", "Legion Thread", 1]] }),
+  F("Breach", [["Currency", /Catalyst|Flesh of Xesht/], ["Wombgift", /./], ["Fragment", /Hivebrain Gland/]], { inputs: [["Thread", "Breach Thread", 1]] }),
+  F("Ritual", [["Omen", /./], ["Fragment", /Ritual Vessel|Ritual Splinter|Audience With The King/]], { inputs: [["Thread", "Ritual Thread", 1]] }),
+  F("Expedition", [["Artifact", /./]], { inputs: [["Thread", "Expedition Thread", 1]], note: "Only artifacts are priced; logbooks are not." }),
+  F("Delve", [["Fossil", /./], ["Resonator", /./]]),
+  F("Blight", [["Oil", /./], ["BlightedMap", /Tier 1[4-6]/], ["BlightRavagedMap", /./]], { inputs: [["Thread", "Blight Thread", 1]] }),
+  F("Betrayal", [["Currency", /Veiled/], ["Fragment", /Syndicate Medallion/]], { inputs: [["Thread", "Betrayal Thread", 1]] }),
+  F("Thread farming", [["Thread", /./]], { note: "Selling the threads themselves." }),
+  F("Stacked decks", [["Currency", /^Stacked Deck$/]], { note: "Selling decks unopened." }),
+  F("Divination cards", [["DivinationCard", /./]], { note: "Card market as a whole, weighted by trade." }),
+  F("Eldritch altars", [["Currency", /Eldritch|Ember$|Ichor$/], ["Invitation", /./]]),
+  F("Guardian and conqueror fragments", [["Fragment", /Fragment of (the |Constriction|Emptiness|Enslavement|Eradication|Purification|Knowledge|Shape|Terror)|Crest/]]),
+  F("Pinnacle boss fragments", [["Fragment", /^(Awakening|Reality|Devouring|Blazing|Cosmic|Decaying|Synthesising|Reverent|Lonely|Traumatic) Fragment|Maven's Writ/]]),
+  F("Memories and echoes", [["Fragment", /^(Echo|Memory) of/]]),
+  F("Goddess offerings", [["Fragment", /Goddess|Divine Vessel/]]),
+  F("Covens bosses", [["Fragment", /Cursed Poppet/]], { note: "Cursed Poppet drops from empowered pinnacle bosses (Maxroll). Viscera and the Queen's crown are not priced here." }),
+  F("Corpses", [["Corpse", /./]], { note: "Corpse market." }),
+  F("Tattoos", [["Tattoo", /./]], { note: "Market only." }),
+  F("Runegrafts", [["Runegraft", /./]], { note: "Market only." }),
+  F("Allflame embers", [["AllflameEmber", /./]], { note: "Market only." }),
+  F("Astrolabes", [["Astrolabe", /./]], { note: "Market only." }),
+  F("Enshrouding crystals and ducats", [["EnshroudingCrystal", /./], ["Ducat", /./]], { note: "Market only." }),
+  F("Maps", [["Map", /Temple|Nightmare|Tier 16|Guardian/], ["UniqueMap", /./]]),
+  F("Chisels and rare currency", [["Currency", /Maven's Chisel|Fracturing|Orb of Dominance|Awakener|Tailoring|Tempering Orb|Reflecting Mist|Soul Core/]]),
+];
+
+/* ======================= Path of Exile 2 (exalted) ======================= */
+// poe.ninja's PoE2 type names, read from its economy pages' requests (2026-12-09). Waystones are not on
+// poe.ninja for PoE2. Re-check at every major patch: types get renamed or added.
+export const EX2 = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium"];
+export const ST2 = ["PrecursorTablets"];
+export const CORE2 = [...EX2, ...ST2];
+export const LABEL2 = { Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal bones", UncutGems: "Uncut gems", LineageSupportGems: "Lineage gems", Essences: "Essences", SoulCores: "Soul cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition", Delirium: "Liquid emotions", Breach: "Catalysts", Verisium: "Verisium", PrecursorTablets: "Precursor tablets" };
+/** Launch time per poe.ninja slug (GGG's league API does not list PoE2 leagues; see CLAUDE.md). */
+export const LEAGUE_START2 = {};
+/* PoE2 drop lists, editorial (Dec 2026). Each farm is mostly one poe.ninja mechanic group, split by regex only
+ * where a group mixes mechanics. Sources: poe.ninja's PoE2 economy groups (what it files under each mechanic),
+ * poe2wiki "Tablet"/"List of tablets" (Breach, Delirium, Expedition, Ritual and Abyss tablets add that
+ * encounter to maps), poe2wiki "Idol". Precursor tablets are the entry for the map mechanics, but their
+ * poe.ninja names could not be seen before the 1.0 league (Standard has no stash data): add them as
+ * `inputs` on launch day. Anything not sourced is market-only, said in its note. */
+export const FARMS2 = [
+  F("Breach", [["Breach", /./]], { note: "Catalysts, Breach splinters and Breachstones (poe.ninja's Breach group). Entry tablet to add after launch." }),
+  F("Delirium", [["Delirium", /./], ["Fragments", /^Simulacrum/]], { note: "Liquid emotions plus Simulacrum and its splinters. Entry tablet to add after launch." }),
+  F("Ritual", [["Ritual", /./]], { note: "Omens and An Audience with the King (poe.ninja's Ritual group). Entry tablet to add after launch." }),
+  F("Expedition", [["Expedition", /./]], { note: "poe.ninja's Expedition group: logbooks, fluxes and sagas. Which encounter drops each flux and saga was not checked." }),
+  F("Abyss", [["Abyss", /./]], { note: "Abyssal bones (poe.ninja's Abyss group). Abyss tablets add Abysses to maps (poe2wiki)." }),
+  F("Essences", [["Essences", /./]], { note: "All essences." }),
+  F("Soul cores", [["SoulCores", /./]], { note: "Market only: soul cores as a whole; where each comes from was not checked." }),
+  F("Boss fragments", [["Fragments", /^(?!Simulacrum)/]], { note: "Market only: every fragment except Simulacrum (pinnacle and boss entry items, Reliquary Keys, Fates). Which boss each opens was not checked." }),
+  F("Runes", [["Runes", /./]], { note: "Market only." }),
+  F("Uncut gems", [["UncutGems", /./]], { note: "Market only." }),
+  F("Lineage gems", [["LineageSupportGems", /./]], { note: "Market only." }),
+  F("Idols", [["Idols", /./]], { note: "Market only. poe2wiki: they drop from monsters possessed by Azmerian wisps; not checked for 1.0." }),
+  F("Verisium", [["Verisium", /./]], { note: "Market only: alloys, ores and crests of the Runes of Aldur (Remnant) mechanic, per patch 0.5 notes; not checked for 1.0." }),
+  F("Rare currency", [["Currency", /^(Perfect|Greater) |Mirror|Fracturing|Hinekora|Orb of Sacrifice|Infuser|Architect|Core Destabiliser|Crystallised Corruption/]], { note: "Market only: the pricier orbs, any source." }),
+];
+
+/* ======================= Shared ======================= */
+/** League poe.ninja's index-state offers for a game: PoE1 takes economyLeagues[0] as always. PoE2 lists
+ *  Standard and Hardcore there between leagues, so it takes the first softcore, public, non-Standard,
+ *  non-SSF league; null when there is none (between leagues). */
+export function pickLeague(game, idx) {
+  const list = idx?.economyLeagues || [];
+  if (game === "poe1") return list[0] || null;
+  return list.find(l => !l.hardcore && !l.isPrivate && !/^standard$/i.test(l.name) && !/\b(SSF|Solo Self-Found|Hardcore|HC)\b/i.test(l.name) && !/^HC /i.test(l.name)) || null;
+}
+
+/** Everything per game. `th(div)` = liquidity and mover thresholds in base units (div = base per divine):
+ *  PoE1 keeps its fixed chaos numbers; PoE2's are the same shares of a divine as PoE1's were at ~170c,
+ *  so exalted inflation does not move them. */
+export const GAMES = {
+  poe1: {
+    id: "poe1", label: "PoE1", name: "Path of Exile", api: "https://poe.ninja/poe1/api", root: "data/", unit: "c",
+    EX, ST, CORE, LABEL, LEAGUE_START, FARMS,
+    tabs: ["farms", "prices", "bossev", "flips", "invest"],
+    th: () => ({ liquid: 200, listed: 10, market: 1, moverP: 2, moverV: 1000 }),
+  },
+  poe2: {
+    id: "poe2", label: "PoE2", name: "Path of Exile 2", api: "https://poe.ninja/poe2/api", root: "data/poe2/", unit: "ex",
+    EX: EX2, ST: ST2, CORE: CORE2, LABEL: LABEL2, LEAGUE_START: LEAGUE_START2, FARMS: FARMS2,
+    tabs: ["farms", "prices"],
+    th: div => ({ liquid: 1.2 * div, listed: 10, market: .006 * div, moverP: .012 * div, moverV: 6 * div }),
+  },
+};

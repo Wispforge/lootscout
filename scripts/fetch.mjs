@@ -7,9 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bossItemNames, UNID } from "../js/bossdata.js";
 import { WATCH } from "../js/investdata.js";
+import { GAMES, pickLeague } from "../js/games.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const API = "https://poe.ninja/poe1/api";
+const API = GAMES.poe1.api;
 const CDN = "https://web.poecdn.com";
 // Identify the bot to poe.ninja and the trade site (GGG asks API users to): the site's URL and, if set,
 // a contact (repo variable FETCH_CONTACT). Only those servers see this, not visitors.
@@ -21,9 +22,9 @@ const TRADE_FETCH_GAP_MS = 2500;
 const ICON_GAP_MS = 150;      // between icon downloads (CDN)
 const ICON_LIMIT = Number(process.env.ICON_LIMIT ?? 600); // new icons per run
 
-// Farm categories: full detail, used by every tab today.
-export const EXCHANGE = ["Currency", "Fragment", "DivinationCard", "Essence", "Fossil", "Resonator", "DeliriumOrb", "Oil", "Thread", "Artifact", "Omen", "Tattoo", "Runegraft", "AllflameEmber", "Astrolabe", "EnshroudingCrystal", "Ducat"];
-export const STASH = ["Beast", "Map", "BlightedMap", "BlightRavagedMap", "UniqueMap", "Invitation", "Wombgift", "Corpse"];
+// Farm categories (js/games.js): full detail, used by every tab today.
+export const EXCHANGE = GAMES.poe1.EX;
+export const STASH = GAMES.poe1.ST;
 // Stored for later features. Kept slim: no duplicates by name are merged, variants kept.
 export const EXTRA = ["SkillGem", "UniqueWeapon", "UniqueArmour", "UniqueAccessory", "UniqueJewel", "UniqueFlask", "UniqueRelic", "ClusterJewel", "BaseType", "ForbiddenJewel", "ValdoMap", "IncursionTemple"];
 // Bosses tab only (js/bossdata.js): one row per name, the median of all mod variants.
@@ -56,11 +57,12 @@ const r4 = v => (v == null || !isFinite(v)) ? null : Number(Number(v).toPrecisio
 const r1 = v => (v == null || !isFinite(v)) ? null : Math.round(v * 10) / 10;
 const iconUrl = u => !u ? null : u.startsWith("http") ? u : CDN + u;
 
-function parseExchange(j) {
+/** scale: PoE2 passes exalted per divine (its exchange prices and volumes are in divines); PoE1 1. */
+function parseExchange(j, scale = 1) {
   const items = new Map((j.items || []).map(i => [i.id, i]));
   return (j.lines || []).map(l => {
     const it = items.get(l.id) || {};
-    return { id: l.id, n: it.name || l.id, p: r4(l.primaryValue), v: Math.round(l.volumePrimaryValue || 0), s: (l.sparkline?.data || []).map(r1), icon: iconUrl(it.image) };
+    return { id: l.id, n: it.name || l.id, p: r4(l.primaryValue * scale), v: Math.round((l.volumePrimaryValue || 0) * scale), s: (l.sparkline?.data || []).map(r1), icon: iconUrl(it.image) };
   }).filter(x => x.p > 0);
 }
 /** Viscera: every mod is its own line; keep one row per name at the median price, listings summed. */
@@ -147,10 +149,41 @@ async function exists(p) { try { await access(p); return true; } catch { return 
 async function readJson(p, fallback) { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fallback; } }
 async function writeJson(p, obj) { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(obj)); }
 
-async function main() {
+/** Downloads icons not seen before (data/icons.json: url -> file name), categories in `order` first, at
+ *  most ICON_LIMIT per run across both games; then swaps each row's icon URL for its file stem `i`. */
+let iconBudget = ICON_LIMIT;
+async function downloadIcons(cats, order, deadline = Infinity) {
+  const iconsPath = path.join(ROOT, "data/icons.json");
+  const icons = await readJson(iconsPath, {});   // url -> file name
+  const want = [];
+  for (const t of order) for (const x of cats[t] || []) if (x.icon && !icons[x.icon] && !want.includes(x.icon)) want.push(x.icon);
+  let got = 0;
+  for (const u of want.slice(0, Math.max(0, iconBudget))) {
+    if (Date.now() > deadline) break;
+    const file = createHash("sha1").update(u).digest("hex").slice(0, 12) + ".png";
+    const dest = path.join(ROOT, "icons", file);
+    try {
+      if (!(await exists(dest))) {
+        await polite(ICON_GAP_MS);
+        const res = await fetch(u, { headers: { "User-Agent": UA } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await mkdir(path.dirname(dest), { recursive: true });
+        await writeFile(dest, Buffer.from(await res.arrayBuffer()));
+      }
+      icons[u] = file; got++;
+    } catch (e) { console.warn(`  icon failed ${u}: ${e.message}`); }
+  }
+  iconBudget -= got;
+  console.log(`Icons: ${got} new, ${Math.max(0, want.length - got)} left for later runs`);
+  await writeJson(iconsPath, icons);
+  for (const t in cats) for (const x of cats[t]) { const f = x.icon && icons[x.icon]; if (f) x.i = f.replace(/\.png$/, ""); delete x.icon; if (!x.s?.length) delete x.s; }
+}
+
+/* ======================= Path of Exile 1 ======================= */
+async function poe1() {
   const started = new Date();
   const idx = await getJson(`${API}/data/index-state`);
-  const lg = idx.economyLeagues[0];
+  const lg = pickLeague("poe1", idx);
   const league = lg.name, slug = lg.url || league.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   console.log(`League: ${league} (${slug})`);
 
@@ -178,29 +211,7 @@ async function main() {
   if (!divLine || failed.includes("Currency")) throw new Error("Currency did not load; nothing written.");
 
   // ---- icons: download once, reference by file name ----
-  const iconsPath = path.join(ROOT, "data/icons.json");
-  const icons = await readJson(iconsPath, {});   // url -> file name
-  const want = [];
-  const order = [...EXCHANGE, ...STASH, ...BOSS_ONLY, ...EXTRA];
-  for (const t of order) for (const x of cats[t] || []) if (x.icon && !icons[x.icon] && !want.includes(x.icon)) want.push(x.icon);
-  let got = 0;
-  for (const u of want.slice(0, ICON_LIMIT)) {
-    const file = createHash("sha1").update(u).digest("hex").slice(0, 12) + ".png";
-    const dest = path.join(ROOT, "icons", file);
-    try {
-      if (!(await exists(dest))) {
-        await polite(ICON_GAP_MS);
-        const res = await fetch(u, { headers: { "User-Agent": UA } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        await mkdir(path.dirname(dest), { recursive: true });
-        await writeFile(dest, Buffer.from(await res.arrayBuffer()));
-      }
-      icons[u] = file; got++;
-    } catch (e) { console.warn(`  icon failed ${u}: ${e.message}`); }
-  }
-  console.log(`Icons: ${got} new, ${Math.max(0, want.length - ICON_LIMIT)} left for later runs`);
-  await writeJson(iconsPath, icons);
-  for (const t in cats) for (const x of cats[t]) { const f = x.icon && icons[x.icon]; if (f) x.i = f.replace(/\.png$/, ""); delete x.icon; if (!x.s?.length) delete x.s; }
+  await downloadIcons(cats, [...EXCHANGE, ...STASH, ...BOSS_ONLY, ...EXTRA]);
 
   // ---- Bosses tab items that live outside the farm categories (uniques, gems, viscera): one row
   // per name, kept in latest.json under "boss" and in the hourly history (small: ~100 rows). ----
@@ -232,14 +243,14 @@ async function main() {
   // ---- latest.json (farm categories, committed) + extra.json (later features, deployed only) ----
   const t = started.toISOString();
   const pick = list => Object.fromEntries(Object.entries(cats).filter(([c]) => list.includes(c)));
-  await writeJson(path.join(ROOT, "data/latest.json"), { t, league, slug, div: divLine.p, failed, cats: pick([...EXCHANGE, ...STASH]), boss });
-  await writeJson(path.join(ROOT, "data/extra.json"), { t, league, slug, div: divLine.p, failed, cats: pick(EXTRA) });
+  await writeJson(path.join(ROOT, "data/latest.json"), { t, game: "poe1", unit: "c", league, slug, div: divLine.p, failed, cats: pick([...EXCHANGE, ...STASH]), boss });
+  await writeJson(path.join(ROOT, "data/extra.json"), { t, game: "poe1", unit: "c", league, slug, div: divLine.p, failed, cats: pick(EXTRA) });
 
   // ---- hourly snapshot: id -> [chaos, volume or listings], farm categories only (the site loads
   // these per time window, so they stay small). Extra categories once a day, at 00 UTC, in extra.json. ----
   const day = t.slice(0, 10), hour = t.slice(11, 13);
   const histSnap = list => {
-    const snap = { t, league, div: divLine.p, p: {} };
+    const snap = { t, game: "poe1", unit: "c", league, div: divLine.p, p: {} };
     for (const c of list) for (const x of cats[c] || []) {
       if (failed.includes(c)) continue; // do not record stale copies as history
       snap.p[`${c}|${x.id}`] = [x.p, x.v];
@@ -262,4 +273,95 @@ async function main() {
   console.log(`Wrote latest.json and history ${slug}/${key}. Failed: ${failed.join(", ") || "none"}`);
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+/* ======================= Path of Exile 2 ======================= *
+ * Same politeness and file shapes as PoE1, under data/poe2/. Base unit: exalted. poe.ninja's PoE2 exchange
+ * prices are in divines (primaryValue) and core.rates.exalted is exalted per divine, so p = primaryValue ×
+ * rate and `div` = rate (exalted per divine, the same role chaos per divine plays for PoE1). Runs after PoE1
+ * has written its files, inside its own time budget; any failure here leaves PoE1 untouched.
+ * No extra.json, boss rows or trade-site lookups for PoE2 yet. */
+const P2 = GAMES.poe2;
+const POE2_BUDGET_MS = Number(process.env.POE2_BUDGET_MS ?? 4 * 60e3);
+
+/** A stash line's price in exalted. poe.ninja's PoE2 stash fields could not be seen before 1.0 (Standard
+ *  returns no stash rows), so take whichever is there and say which. */
+let stashField = null;
+function stashExalted(l, rate, chaosPerDiv) {
+  const [f, v] = l.exaltedValue > 0 ? ["exaltedValue", l.exaltedValue] : l.divineValue > 0 ? ["divineValue", l.divineValue * rate]
+    : l.primaryValue > 0 ? ["primaryValue (as divines)", l.primaryValue * rate] : l.chaosValue > 0 ? ["chaosValue", l.chaosValue * rate / chaosPerDiv] : [null, 0];
+  if (f && !stashField) { stashField = f; console.log(`  PoE2 stash prices read from ${f}`); }
+  return v;
+}
+
+async function poe2() {
+  const started = new Date(), deadline = Date.now() + POE2_BUDGET_MS;
+  const dir = path.join(ROOT, P2.root);
+  const latestPath = path.join(dir, "latest.json");
+  const prevLatest = await readJson(latestPath, null);
+  const idx = await getJson(`${P2.api}/data/index-state`, 3);
+  const over = process.env.POE2_LEAGUE;   // local testing only, e.g. POE2_LEAGUE=Standard
+  const lg = over ? (idx.economyLeagues || []).find(l => l.name === over) : pickLeague("poe2", idx);
+  if (!lg) {
+    console.log("PoE2: no trade league on poe.ninja (between leagues): nothing fetched.");
+    // mark the last league as over once, so the site can say so; no file changes on later runs
+    if (prevLatest && !prevLatest.ended) { prevLatest.ended = true; await writeJson(latestPath, prevLatest); }
+    return;
+  }
+  const league = lg.name, slug = lg.url || league.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  console.log(`PoE2 league: ${league} (${slug})`);
+  const prev = prevLatest?.league === league ? prevLatest.cats || {} : {};
+
+  const cats = {}, failed = [];
+  let rate = null, chaosPerDiv = null;
+  const L = encodeURIComponent(league);
+  for (const [kind, t] of [...P2.EX.map(t => ["exchange", t]), ...P2.ST.map(t => ["stash", t])]) {
+    try {
+      if (Date.now() > deadline) throw new Error("PoE2 time budget used up");
+      const url = kind === "exchange" ? `${P2.api}/economy/exchange/current/overview?league=${L}&type=${t}` : `${P2.api}/economy/stash/current/item/overview?league=${L}&type=${t}`;
+      const j = await getJson(url, 3);
+      if (t === "Currency") {
+        rate = j.core?.rates?.exalted; chaosPerDiv = j.core?.rates?.chaos;
+        if (j.core?.primary !== "divine" || !(rate > 0)) throw new Error(`unexpected core: primary ${j.core?.primary}, exalted rate ${rate}`);
+      }
+      let list;
+      if (kind === "exchange") list = parseExchange(j, rate);
+      else {
+        list = parseStash({ lines: (j.lines || []).map(l => ({ ...l, chaosValue: stashExalted(l, rate, chaosPerDiv) })) }, true);
+      }
+      if (list.length) cats[t] = list;
+      console.log(`  ${t}: ${list.length}`);
+    } catch (e) {
+      failed.push(t);
+      console.warn(`  ${t}: FAILED (${e.message})`);
+      if (t === "Currency") throw new Error("PoE2 Currency did not load; nothing written for PoE2.");
+      if (prev[t]) cats[t] = prev[t];
+    }
+  }
+  // the divine itself is exactly `rate`
+  const divLine = (cats.Currency || []).find(i => i.id === "divine");
+  if (!divLine) throw new Error("PoE2: no Divine Orb line; nothing written for PoE2.");
+  const div = r4(rate);
+  divLine.p = div;
+
+  await downloadIcons(cats, P2.CORE, deadline);
+
+  const t = started.toISOString(), day = t.slice(0, 10), hour = t.slice(11, 13);
+  await writeJson(latestPath, { t, game: "poe2", unit: "ex", league, slug, div, failed, cats });
+  const snap = { t, game: "poe2", unit: "ex", league, div, p: {} };
+  for (const c in cats) if (!failed.includes(c)) for (const x of cats[c]) snap.p[`${c}|${x.id}`] = [x.p, x.v];
+  const histDir = path.join(dir, "history", slug);
+  await writeJson(path.join(histDir, day, `${hour}.json`), snap);
+  const indexPath = path.join(histDir, "index.json");
+  const index = await readJson(indexPath, { league, slug, snapshots: [] });
+  index.snapshots = [...new Set([...index.snapshots, `${day}/${hour}`])].sort();
+  await writeJson(indexPath, index);
+  const leaguesPath = path.join(dir, "history/leagues.json"), leagues = await readJson(leaguesPath, []);
+  if (!leagues.some(l => l.slug === slug)) { leagues.push({ league, slug, first: t }); await writeJson(leaguesPath, leagues); }
+  console.log(`Wrote poe2/latest.json and history ${slug}/${day}/${hour}. Failed: ${failed.join(", ") || "none"}`);
+}
+
+/* ---- run: PoE1 first (its files are written before PoE2 starts), then PoE2. GAMES=poe1 or poe2 runs one. ---- */
+const run = (process.env.GAMES || "poe1,poe2").split(",").map(s => s.trim());
+let code = 0;
+if (run.includes("poe1")) await poe1().catch(e => { console.error(e); code = 1; });
+if (run.includes("poe2")) await poe2().catch(e => console.error("PoE2 skipped this run:", e.message));   // never fails the run
+process.exitCode = code;
