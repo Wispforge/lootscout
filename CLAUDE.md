@@ -1,6 +1,6 @@
 # LootScout
 
-LootScout (formerly "Wraeclast Farm Ledger", renamed Dec 2026) is a static website that ranks Path of Exile 1 farming strategies by how the market value of their drops is moving. Prices come from poe.ninja, pulled hourly by a GitHub Action that commits JSON into this repo and deploys the site to GitHub Pages.
+LootScout (formerly "Wraeclast Farm Ledger", renamed Dec 2026) is a static website that ranks Path of Exile 1 and 2 farming strategies by how the market value of their drops is moving. Prices come from poe.ninja, pulled hourly by a GitHub Action that commits JSON into this repo and deploys the site to GitHub Pages.
 
 ## Game context
 
@@ -13,7 +13,7 @@ LootScout (formerly "Wraeclast Farm Ledger", renamed Dec 2026) is a static websi
 ```
 .github/workflows/fetch.yml   hourly (outside timer at :07, GitHub schedule :37 as backup) + manual + on push: fetch → commit data → build _site → deploy Pages
 scripts/fetch.mjs             Node 20+ (CI uses 24), no deps. Pulls poe.ninja, writes data/ and icons/
-scripts/rollup.mjs            deploy only: one file per quick window (24h/3d/7d/league) with the snapshots it needs
+scripts/rollup.mjs            deploy only: one file per quick window (24h/3d/7d/league) with the snapshots it needs, per game
 scripts/webp.mjs              deploy only: icons/*.png → WebP (sharp, cached in .cache/webp)
 404.html                      not-found page (absolute links via __SITE__, since it is served at any missing path)
 index.html                    shell: bar, toolbar (window, chips, Options), #guide, #view, footer; favicon + link-preview (og:/twitter:) tags
@@ -21,8 +21,10 @@ fonts/                        IBM Plex Sans + Alegreya, latin + latin-ext woff2 
 favicon.svg, og.jpg           tab icon; 1200×630 link-preview card (~75 KB), rendered from scripts/og.html with headless Chrome, saved as JPEG (command in that file)
 css/style.css                 all styles (dark only; tokens on :root); starts with the @font-face rules for fonts/
 js/app.js                     entry: loads data, stats bar, tab row, wires controls; TABS registry
-js/state.js                   shared state {snap, index, window, tl, compare, unit (always "c"), sort, since, tab}
-js/config.js                  categories, LABEL, LEAGUE_START, FARMS (editorial data)
+js/state.js                   shared state {snap, index, window, tl, compare, unit (always "c" = the game's base unit), sort, since, tab, game}; G() = current game config, M() = its money helper
+js/games.js                   per-game config (GAMES.poe1 / .poe2): API base, data root, unit, EX/ST/CORE, LABEL, LEAGUE_START, FARMS, tabs, thresholds th(div); pickLeague. PoE1's values moved here unchanged
+js/config.js                  re-exports PoE1's values from games.js, plus ICON_EXT (the deploy edits it)
+js/money.js                   money per unit: fmt ("156c" / "37ex", divines from 1 div up), signed, base, parse (the sort reader); num
 js/bossdata.js                Bosses tab: entry items, drop lists and SOURCES (editorial; also imported by fetch.mjs)
 js/timeline.js                WINDOWS, buildTimeline (grid + snapshot loading), priceSeries, volSeries, fmtH
 js/metrics.js                 market median, adjusted units, changes, supply, basket, sinceChange
@@ -38,6 +40,7 @@ scripts/dumps.mjs             builds data/invest/ from poe.ninja's past-league d
 scripts/investlib.mjs         dumps.mjs helpers: mergeKeys (renames/variant splits), cleanItem (spike filter)
 scripts/invest-scan.mjs, invest-backtest.mjs   research only (candidate scan, backtests); findings in docs/INVESTMENTS-RESEARCH.md
 test/invest.test.mjs          node --test for js/invest.js (made-up leagues)
+test/games.test.mjs           league picking, money helper and sort reader, PoE1 config unchanged (test/fixtures/poe1-config.json)
 mockups/invest/               the Phase 3 mockups A/B/C (A was built); not deployed
 ```
 
@@ -57,9 +60,22 @@ export default {
 
 and add it (id, label, `load: () => import(...)`) to `TABS` in `js/app.js`; tab modules load on first use. Series and changes always refer to the current window (`state.tl`); column headers use `state.tl.labels` (`short`, `mid`, `long`). Any element with `data-item="Category|id"` or `data-farm="Farm name"` opens the detail panel (delegated click in `app.js`); `itemLink(c, it)` makes one. Tabs needing gems/uniques/base types call `loadExtra()` from `js/data.js` (several MB; load lazily, then re-render).
 
+## Path of Exile 2 (added Dec 2026)
+
+A **PoE1 | PoE2** switch (`#gameseg`) sits beside the league chip. The game is in `?game=poe2` (PoE1 has no parameter) and `localStorage.game`; the URL wins, then the saved choice, then PoE1. Switching resets prices, history, the compare pick and sorts, closes the drawer and reloads (`setGame` in app.js). PoE2 has **Farms and Prices** only (`GAMES.poe2.tabs`); a saved tab it lacks shows Farms (the saved tab is kept for PoE1).
+
+- **League**: poe.ninja's PoE2 `economyLeagues` lists Standard and Hardcore between leagues, so `pickLeague("poe2")` takes the first softcore, public league that is not Standard, SSF or HC; none = between leagues. Then fetch.mjs makes that one index-state request and writes nothing, except setting `ended: true` once on the old `data/poe2/latest.json` (the site then says "No Path of Exile 2 trade league running; showing X, which has ended."). With no PoE2 data at all the page says no league is running yet. A new league is picked up automatically.
+- **Unit**: base unit **exalted**. poe.ninja's PoE2 exchange prices and volumes are in divines (`core.primary = "divine"`, `core.rates.exalted` = exalted per divine), so fetch.mjs stores `p` and `v` × that rate, and `div` = exalted per divine: the same role chaos per divine has for PoE1, so metrics, timeline and charts are shared. Every change on PoE2 is the plain exalted price change; Options shows the Divine Orb in exalted, which shows exalted inflation. Both files record `game` and `unit`.
+- **Categories** (from poe.ninja's PoE2 economy pages' requests, 2026-12-09). Exchange: Currency, Fragments, Abyss (abyssal bones), UncutGems, LineageSupportGems, Essences, SoulCores, Idols, Runes, Ritual (omens), Expedition, Delirium (liquid emotions), Breach (catalysts), Verisium. Stash: PrecursorTablets (also on poe.ninja, not fetched: UniqueTablets, UniqueCharms, UniqueWeapons/Armours/Accessories/Flasks/Jewels/Relics). **Waystones are not on poe.ninja for PoE2.** Standard returns no stash rows, so the stash price field was not seen before 1.0: `stashExalted` takes exaltedValue, divineValue, primaryValue (as divines) or chaosValue, and logs which.
+- **Thresholds** (`GAMES.*.th(div)`): PoE1 keeps 200c traded / 10 listings / market ≥1c / movers ≥2c and ≥1000c. PoE2 uses the same shares of a divine as PoE1's were at ~170c per divine: liquid ≥1.2 div traded a day, market ≥0.006 div, movers ≥0.012 div and ≥6 div traded, so they follow exalted inflation. Standard's volumes were too thin to set them from; check against the real league.
+- **Farms** (`FARMS2`, editorial): mostly one poe.ninja mechanic group each (Breach, Delirium + Simulacrum, Ritual, Expedition, Abyss, Essences), split by regex only where a group mixes mechanics. Soul cores, Boss fragments, Runes, Uncut gems, Lineage gems, Idols, Verisium and Rare currency are market-only, with notes. Sources: poe.ninja's groups; poe2wiki "List of tablets" (Breach/Delirium/Expedition/Ritual/Abyss tablets add the encounter to maps); poe2wiki "Idol"; Mobalytics 0.5 patch notes (Verisium). Precursor tablets are the entry for the map mechanics: add them as `inputs` once their poe.ninja names are visible in the 1.0 league.
+- **Fetch**: after PoE1 has written its files, same politeness, `POE2_BUDGET_MS` (default 4 min) caps it, getJson 3 tries. A failed PoE2 Currency aborts only PoE2; a PoE2 error never fails the run. No extra.json, boss rows or trade-site lookups for PoE2. Icons share `icons/` and `data/icons.json`, and the 600-per-run limit is shared (PoE1 first). Local testing: `GAMES=poe2 POE2_LEAGUE=Standard node scripts/fetch.mjs` (don't commit Standard data).
+- **League start**: GGG's league API (`?realm=poe2`) returned PoE1's leagues in Dec 2026, so PoE2 launch times go in `LEAGUE_START2` by hand (1.0: Fri 2026-12-11 19:00 UTC per GGG's FAQ as quoted by news sites; key it by poe.ninja's slug once listed). Without it, "Since league start" covers what is on record and says so; the first days read from the sparkline, as the coverage line says.
+- **Cost** (estimated): +~16 poe.ninja requests per hour, +~40 s per run (~+500 Actions min/month, free on a public repo), +~0.4–0.6 MB/day repo, ~+15 MB/month Pages history, ~5 MB of icons once.
+
 ## poe.ninja API
 
-Base `https://poe.ninja/poe1/api`.
+Base `https://poe.ninja/poe1/api` (PoE2: `https://poe.ninja/poe2/api`, same shape; see "Path of Exile 2").
 
 - `/data/index-state` → `economyLeagues[0].name` is the current league (`url` is its slug).
 - Exchange: `/economy/exchange/current/overview?league=X&type=T` → `lines[]` (`id`, `primaryValue` = chaos, `volumePrimaryValue` = chaos traded, `sparkline.data` = 7 daily % changes vs 7 days ago) and `items[]` (`id`, `name`, `image` — relative path on `https://web.poecdn.com`). `core.rates.divine` is chaos→divine.
@@ -72,7 +88,7 @@ Base `https://poe.ninja/poe1/api`.
 
 ## Data layout
 
-All paths relative to the site root; the frontend fetches them with relative URLs.
+All paths relative to the site root; the frontend fetches them with relative URLs. PoE2 mirrors this under `data/poe2/` (`latest.json`, `history/<slug>/<date>/<HH>.json`, `history/<slug>/index.json`, `history/leagues.json`; no extra.json, no boss rows); its `p`/`v` are exalted and `div` is exalted per divine.
 
 ### `data/latest.json` (committed hourly) — farm categories
 
