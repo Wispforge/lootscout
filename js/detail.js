@@ -1,6 +1,5 @@
 // Item / farm detail drawer with the price chart. Opened by data-item / data-farm clicks (app.js).
-import { state } from "./state.js";
-import { FARMS, LABEL } from "./config.js";
+import { state, G, M } from "./state.js";
 import { basket, adjusted, changes, supply, isStash, liquid, byId, divSeries, find } from "./metrics.js";
 import { priceSeries, volSeries, agoText, fmtTime, longH } from "./timeline.js";
 import { $, esc, pct, num, price, amt, icon, itemName, itemRows, supplyPct, tightTag } from "./ui.js";
@@ -45,7 +44,7 @@ const target = s => {
   const p = /^(\w+):(.*)$/.exec(s); if (p && PANELS[p[1]]) return { type: p[1], id: p[2] };
   const i = s.indexOf("|"); return i < 0 ? { type: "farm", name: s } : { type: "item", c: s.slice(0, i), id: s.slice(i + 1) };
 };
-const exists = t => t.type === "farm" ? FARMS.some(f => f.name === t.name) : t.type === "item" ? !!byId(t.c, t.id) : !!PANELS[t.type]?.exists(t.id);
+const exists = t => t.type === "farm" ? G().FARMS.some(f => f.name === t.name) : t.type === "item" ? !!byId(t.c, t.id) : !!PANELS[t.type]?.exists(t.id);
 const keyOf = t => t.type === "farm" ? t.name : t.type === "item" ? t.c + "|" + t.id : t.type + ":" + t.id;
 const titleOf = t => t.type === "farm" ? t.name : t.type === "item" ? byId(t.c, t.id)?.n || t.id : PANELS[t.type]?.title(t.id) || t.id;
 
@@ -166,25 +165,25 @@ function render() {
     const raw = priceSeries(cur.c, it), s = adjusted(cur.c, it), ch = s ? changes(s) : {}, sp = supply(cur.c, it);
     values = raw && (cunit === "div" && ds ? raw.map((v, i) => v / ds[i]) : raw);
     vol = volSeries(cur.c, it);
-    volLabel = isStash(cur.c) ? "Listings" : "Traded (chaos)";
-    valFmt = v => cunit === "div" ? (v >= 10 ? num(v) : v.toPrecision(3)) + " div" : num(v) + "c";
-    head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
-    stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? num(it.p) + "c" : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
-      + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : num(it.v || 0) + "c"}</b>`)
+    volLabel = isStash(cur.c) ? "Listings" : `Traded (${M().name})`;
+    valFmt = v => cunit === "div" ? (v >= 10 ? num(v) : v.toPrecision(3)) + " div" : M().base(v);
+    head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(G().LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
+    stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? M().base(it.p) : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
+      + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : M().base(it.v || 0)}</b>`)
       + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long")
       + stat("For sale", sp ? (sp.ch != null ? `${supplyPct(sp.ch)} <span class="mute small">over ${sp.span} h</span>` : '<span class="mute small">needs hourly history</span>') : '<span class="mute small">no listing counts</span>', "supply");
     below = `<p class="small mute">${isStash(cur.c)
       ? "For sale is the change in listings: when listings fall while the price holds, the price often follows."
-      : "Currency-exchange items have no listing counts on poe.ninja, so there is no for-sale figure; the bars show chaos traded."}</p>`;
+      : "Currency-exchange items have no listing counts on poe.ninja, so there is no for-sale figure; the bars show " + M().name + " traded."}</p>`;
   } else {
-    const f = FARMS.find(x => x.name === cur.name);
+    const f = G().FARMS.find(x => x.name === cur.name);
     if (!f) { if (where === "drawer") closeDetail(); else body.innerHTML = ""; return; }
     const r = basket(f), rc = basket(f, cunit === "div" ? "div" : "c");
     if (r.empty || rc.empty) { body.innerHTML = `<header class="ph"><h2 id="ptitle">${esc(f.name)}</h2>${closeBtn()}</header><p class="mute">No usable price history for this farm right now.</p>`; wire(); return; }
     values = rc.idx.map(v => v / rc.idx[0] * 100);
-    // volume: chaos traded by the exchange drops, else the stash drops' listings
+    // volume: chaos/exalted traded by the exchange drops, else the stash drops' listings
     const ex = r.used.filter(x => !isStash(x.c)), pool = ex.length ? ex : r.used;
-    volLabel = ex.length ? "Traded (chaos)" : "Listings";
+    volLabel = ex.length ? `Traded (${M().name})` : "Listings";
     vol = tl.pts.map((_, i) => { let t = 0, any = false; for (const x of pool) { const v = volSeries(x.c, x.it)[i]; if (v != null) { t += v; any = true; } } return any ? t : null; });
     valFmt = v => v.toFixed(1);
     head = `<div class="pt"><div><h2 id="ptitle" class="fname">${esc(f.name)}</h2><p class="small mute">${r.used.length} priced drop${r.used.length === 1 ? "" : "s"} counted</p></div></div>`;
@@ -198,11 +197,11 @@ function render() {
       <p class="small mute">Chart: value of the farm's drops, start = 100.${r.supply != null ? ` For sale is the listing change of its listed drops (${Math.round(r.supplyShare * 100)}% of the farm's weight).` : ""}</p>${f.note ? `<p class="small mute">${esc(f.note)}</p>` : ""}`;
   }
 
-  const unitLabel = cur.type === "farm" ? (cunit === "div" ? "Index in divines" : "Index in chaos") : null;
+  const unitLabel = cur.type === "farm" ? (cunit === "div" ? "Index in divines" : "Index in " + M().name) : null;
   body.innerHTML = `<header class="ph">${head}${closeBtn()}</header>
     ${back && cur.type === "item" ? `<button type="button" class="lnk backlnk" data-back>← ${esc(titleOf(back))}</button>` : ""}
     <div class="pstats">${stats}</div>
-    <div class="ctl"><div class="seg" role="group" aria-label="Chart in"><button type="button" data-u="c" aria-pressed="${cunit === "c"}">Chaos</button><button type="button" data-u="div" aria-pressed="${cunit === "div"}">Divine</button></div>
+    <div class="ctl"><div class="seg" role="group" aria-label="Chart in"><button type="button" data-u="c" aria-pressed="${cunit === "c"}">${M().Name}</button><button type="button" data-u="div" aria-pressed="${cunit === "div"}">Divine</button></div>
       <span class="small mute">${unitLabel ? unitLabel + " · " : ""}last ${longH(tl.W)}</span></div>
     <div class="readout" id="readout" aria-live="off"></div>
     <div class="chart" id="chart"></div>

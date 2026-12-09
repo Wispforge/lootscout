@@ -1,5 +1,5 @@
 // Term explanations: tooltips for data-gl / data-tip, and the "How to read this" guide.
-import { state } from "./state.js";
+import { state, G, M } from "./state.js";
 import { longH } from "./timeline.js";
 const $ = id => document.getElementById(id);   // local copies: ui.js imports this module
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -7,10 +7,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const L = () => state.tl?.labels || { short: "3h", mid: "10h", long: "24h" };
 
 const per = () => state.tl ? longH(state.tl.W) : "24 hours";
+/** Money words for the current game: "chaos"/"36c" in PoE1, "exalted"/"36ex" in PoE2. */
+const U = () => M().name, S = () => M().sym;
+/** The "rarely traded" line: PoE1 a fixed 200c, PoE2 a share of a divine (js/games.js th). */
+const thinAmt = () => { const div = state.snap?.div || 1, t = G().th(div); return G().unit === "c" ? M().base(t.liquid) : M().fmt(t.liquid, div); };
 
 export const GLOSS = {
   window: () => ["Look back", `How far back to compare prices. The three change columns are the last ${L().short}, ${L().mid} and ${L().long}.`],
-  changes: () => ["Price changes", `Every change is the plain chaos price: an item that went from 36c to 72c shows <b>+100%</b>, with <b>+36c</b> under it (a divine or more is shown in divines). For a farm it is the average change of its drops, weighted by how much they trade. When the whole market drifts (early in a league most prices fall), Options shows how the Divine Orb and the typical item moved, so you can tell a real riser from a tide that lifts everything.`],
+  changes: () => ["Price changes", `Every change is the plain ${U()} price: an item that went from 36${S()} to 72${S()} shows <b>+100%</b>, with <b>+36${S()}</b> under it (a divine or more is shown in divines). For a farm it is the average change of its drops, weighted by how much they trade. When the whole market drifts (early in a league most prices fall), Options shows how the Divine Orb and the typical item moved, so you can tell a real riser from a tide that lifts everything.`],
   momentum: () => ["Trend", `The average of the last ${L().short} and ${L().mid} changes: what is moving right now. Pick it under Options → Rank farms by.`],
   compare: () => ["Compare with earlier prices", "Adds a \"Since then\" column: the change since an earlier hourly price pull. Handy to see what moved since you last looked."],
   short: () => [`Last ${L().short}`, `Change over the last ${L().short}. For a farm: the average change of its drops, weighted by how much they trade.`],
@@ -19,13 +23,13 @@ export const GLOSS = {
   value: () => ["Drop value chart", `The value of the farm's drops over the last ${per()}, start = 100. Hover it to read any point.`],
   breadth: () => [`Drops rising`, `The share of the farm's drops (weighted by trade) that went up over the last ${L().mid}. High means a broad rise; low means one or two items carry the farm.`],
   supply: () => ["For sale", "How the number of listings changed. Fewer for sale while the price holds often comes before a rise. Only items sold through listings have counts (not the currency exchange)."],
-  weight: () => ["Biggest drops", "Drops count by how much they trade: √(chaos traded) on the currency exchange, √(price × listings) for listed items. Rarely traded items count zero, and no single item may be over 40% of a farm."],
-  traded: () => ["Traded / listed", "<b>Traded</b>: chaos value that changed hands on the currency exchange in the last day. <b>Listed</b>: how many are up for sale, with the change in listings over the window."],
-  thin: () => ["Rarely traded", "Under 200c a day on the exchange, or under 10 listings. Its price is easy to move, so it does not count in farm scores."],
+  weight: () => ["Biggest drops", `Drops count by how much they trade: √(${U()} traded) on the currency exchange, √(price × listings) for listed items. Rarely traded items count zero, and no single item may be over 40% of a farm.`],
+  traded: () => ["Traded / listed", `<b>Traded</b>: ${U()} value that changed hands on the currency exchange in the last day. <b>Listed</b>: how many are up for sale, with the change in listings over the window.`],
+  thin: () => ["Rarely traded", `Under ${thinAmt()} a day on the exchange, or under 10 listings. Its price is easy to move, so it does not count in farm scores.`],
   tight: () => ["Fewer for sale", "Listings fell 15% or more while the price rose less than 10%. Supply often dries up before a price rises."],
   few: () => ["Few items", "Fewer than three of this farm's drops trade enough to count, so one item drives its numbers."],
-  divine: () => ["Divine Orb in chaos", "How the Divine Orb's chaos price moved. If it rose 5%, an item that kept its chaos price lost about 5% in divines."],
-  market: () => ["Typical item in chaos", "The median price change of every regularly traded farm item, in chaos. If it is −10%, most loot got cheaper, so an item at −2% held up better than most."],
+  divine: () => [`Divine Orb in ${U()}`, `How the Divine Orb's ${U()} price moved. If it rose 5%, an item that kept its ${U()} price lost about 5% in divines.`],
+  market: () => [`Typical item in ${U()}`, `The median price change of every regularly traded farm item, in ${U()}. If it is −10%, most loot got cheaper, so an item at −2% held up better than most.`],
   since: () => ["Since then", "The change since the earlier prices picked under Options → Compare with earlier prices."],
   entryvs: () => ["Loot vs entry", `How the drops' prices moved compared with the entry cost over the last ${L().long}. Above 0: the loot got pricier relative to what it costs to fight the boss. (1 + loot change) ÷ (1 + entry change) − 1.`],
   asking: () => ["Asking prices", "poe.ninja prices are what sellers ask, not what items sold for, so profits here are ceilings."],
@@ -87,7 +91,7 @@ export function renderGuide() {
     return;
   }
   box.innerHTML = `<div class="ghead"><div class="eyebrow">How to read this</div><button type="button" class="lnk gclose" aria-label="Hide the guide">Hide ✕</button></div>
-    <p class="glead">Every hour this site reads poe.ninja prices and checks <b>which farms' drops are getting more valuable</b>. A farm near the top has loot whose price rose the most over the time range picked at the top. It is <b>not profit per hour</b>: drop rates are not public. Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
+    <p class="glead">Every hour this site reads poe.ninja prices and checks <b>which farms' drops are getting more valuable</b>. A farm near the top has loot whose price rose the most over the time range picked at the top. It is <b>not profit per hour</b>: drop rates are not public. <b>PoE1 | PoE2</b> at the top switches game (PoE2 has Farms and Prices; its prices are in exalted, from 1 divine up in divines). Hover or tap any <span class="gl-demo">underlined word</span> for a short explanation.</p>
     <div class="ggrid">${card("changes")}${card("momentum")}${card("short", `<p class="mute small">Same for ${L().mid} and ${L().long}. Pick 24h, 3 days or 7 days at the top to look further back.</p>`, `${L().short} · ${L().mid} · ${L().long}`)}${card("supply")}${card("thin")}${card("asking")}</div>`;
   box.querySelector(".gclose").onclick = () => toggleGuide(false);
 }

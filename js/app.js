@@ -1,6 +1,7 @@
 // Entry point: loads prices, builds the time window, draws the toolbar, tabs and the open tab.
 // New tab: js/tabs/<name>.js exporting {id, label, render(), mount?(root)}, then add it to TABS.
-import { state } from "./state.js";
+import { state, G, M } from "./state.js";
+import { GAMES } from "./games.js";
 import { loadLatest, loadIndex, loadSnapshot, compareChoices, keyTime } from "./data.js";
 import { find, changes, market } from "./metrics.js";
 import { WINDOWS, buildTimeline, priceSeries } from "./timeline.js";
@@ -15,6 +16,9 @@ const TABS = [
   { id: "flips", label: "Flips", load: () => import("./tabs/flips.js") },
   { id: "invest", label: "Investments", load: () => import("./tabs/invest.js") },
 ];
+/** Tabs the current game has (js/games.js `tabs`): PoE2 has Farms and Prices only. */
+const tabs = () => TABS.filter(t => G().tabs.includes(t.id));
+const curTab = () => tabs().find(t => t.id === state.tab) || tabs()[0];
 const loading = {};
 const tabMod = t => loading[t.id] ??= t.load().then(m => (t.mod = m.default))
   .catch(e => { delete loading[t.id]; status("Could not load this tab: " + e.message); throw e; });
@@ -26,12 +30,12 @@ function renderStats() {
   const snap = state.snap, tl = state.tl, L = tl.labels;
   const d = find("Currency", "Divine Orb"), ds = d && priceSeries("Currency", d), dch = ds ? changes(ds) : {};
   const age = (Date.now() - Date.parse(snap.t)) / 36e5;
-  $("stats").innerHTML = `<span class="pill"><span class="plbl">League</span> <b>${esc(snap.league)}</b></span><span class="pill">1 Divine <b>${num(snap.div)}c</b></span>`;
+  $("stats").innerHTML = `<span class="pill"><span class="plbl">League</span> <b>${esc(snap.league)}</b></span><span class="pill">1 Divine <b>${M().base(snap.div)}</b></span>`;
   $("agetxt").textContent = ago(snap.t);
   $("age").classList.toggle("warn", age > 3);
   $("mfacts").innerHTML = `<span class="olbl">Market, last ${L.long}</span>`
-    + `<span${gl("divine")} tabindex="0">Divine Orb in chaos</span> <span>${L.short} ${pct(dch.short)} · ${L.long} ${pct(dch.long)}</span>`
-    + `<span${gl("market")} tabindex="0">Typical item in chaos</span> <span>${L.long} ${pct(1 / market()[0] - 1)}</span>`;
+    + `<span${gl("divine")} tabindex="0">Divine Orb in ${M().name}</span> <span>${L.short} ${pct(dch.short)} · ${L.long} ${pct(dch.long)}</span>`
+    + `<span${gl("market")} tabindex="0">Typical item in ${M().name}</span> <span>${L.long} ${pct(1 / market()[0] - 1)}</span>`;
 }
 
 function render(animate) {
@@ -39,8 +43,8 @@ function render(animate) {
   heading();
   renderStats();
   if (!$("guide").hidden) renderGuide();
-  const tab = TABS.find(t => t.id === state.tab) || TABS[0];
-  if (!tab.mod) { tabMod(tab).then(() => { if ((TABS.find(t => t.id === state.tab) || TABS[0]) === tab) render(animate); }, () => {}); return; }
+  const tab = curTab();
+  if (!tab.mod) { tabMod(tab).then(() => { if (curTab() === tab) render(animate); }, () => {}); return; }
   const root = $("view");
   root.innerHTML = tab.mod.render();
   setDock(null);   // a tab with a docked detail pane sets it again in mount
@@ -50,12 +54,13 @@ function render(animate) {
 
 /** body[data-tab] lets the CSS adapt the toolbar per tab (Flips has no time window). */
 function heading() {
-  const tab = TABS.find(t => t.id === state.tab) || TABS[0];
-  document.body.dataset.tab = tab.id;
+  document.body.dataset.tab = curTab().id;
+  document.body.dataset.game = state.game;
 }
 
 function renderTabs() {
-  $("tabs").innerHTML = TABS.map(t => `<button role="tab" data-k="${t.id}" aria-selected="${t.id === state.tab}">${esc(t.label)}</button>`).join("");
+  const cur = curTab();
+  $("tabs").innerHTML = tabs().map(t => `<button role="tab" data-k="${t.id}" aria-selected="${t === cur}">${esc(t.label)}</button>`).join("");
   $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => { closeDetail(); state.tab = b.dataset.k; store("tab", state.tab); renderTabs(); render(true); });
 }
 
@@ -77,7 +82,11 @@ function sinceOptions() {
 
 function status(msg) { $("status").textContent = msg; }
 /** The age of the prices is on the Updated chip; the status line only speaks up for loading and problems. */
-function updatedLine() { if (state.snap) status(state.snap.failed?.length ? `Could not load ${state.snap.failed.join(", ")} last pull, older values shown.` : ""); }
+function updatedLine() {
+  if (!state.snap) return;
+  if (state.snap.ended) status(`No ${G().name} trade league running; showing ${state.snap.league}, which has ended.`);
+  else status(state.snap.failed?.length ? `Could not load ${state.snap.failed.join(", ")} last pull, older values shown.` : "");
+}
 
 function coverageLine() {
   const n = state.tl.note, el = $("coverage");
@@ -104,16 +113,62 @@ async function rebuild() {
   } finally { if (id === buildId) { $("window").disabled = false; $("winseg").removeAttribute("aria-busy"); } }
 }
 
+let loadId = 0;
 async function load() {
+  const id = ++loadId, game = state.game;
   try {
-    state.snap = await loadLatest();
-    state.index = await loadIndex(state.snap.slug);
+    const snap = await loadLatest();
+    if (id !== loadId) return;
+    state.snap = snap;
+    const index = await loadIndex(snap.slug);
+    if (id !== loadId) return;
+    state.index = index;
     sinceOptions();
     await rebuild();
   } catch (e) {
+    if (id !== loadId) return;
+    if (game === "poe2" && !state.snap && /HTTP 404/.test(e.message)) {   // fetch.mjs has not seen a PoE2 trade league yet
+      status("");
+      $("stats").innerHTML = `<span class="pill"><span class="plbl">League</span> <b>none yet</b></span>`;
+      $("agetxt").textContent = "–";
+      $("view").innerHTML = `<p class="note">No ${esc(G().name)} trade league is running yet. Prices appear here within an hour or two of the next league opening.</p>`;
+      return;
+    }
     status("Could not load prices: " + e.message);
     if (!state.snap) $("view").innerHTML = '<p class="note">No prices published yet.</p>';
   }
+}
+
+// ---- game switch (PoE1 | PoE2): ?game=poe2 in the URL so links share, and localStorage "game" ----
+function gameButtons() {
+  $("gameseg").innerHTML = Object.values(GAMES).map(g => `<button type="button" data-g="${g.id}" aria-pressed="${g.id === state.game}" aria-label="${esc(g.name)}">${esc(g.label)}</button>`).join("");
+  $("gameseg").querySelectorAll("button").forEach(b => b.onclick = () => setGame(b.dataset.g));
+}
+function syncUrl() {
+  const u = new URL(location.href);
+  if (state.game === "poe1") u.searchParams.delete("game"); else u.searchParams.set("game", state.game);
+  if (u.href !== location.href) history.replaceState(null, "", u);
+}
+function setGame(g) {
+  if (!GAMES[g] || g === state.game) return;
+  closeDetail();
+  state.game = g;
+  store("game", g);
+  syncUrl();
+  // a fresh start: the other game's prices, history and picks mean nothing here
+  state.snap = state.index = state.tl = state.compare = null;
+  state.since = "";
+  clearSorts();
+  gameButtons();
+  renderTabs();
+  heading();
+  $("stats").innerHTML = '<span class="pill skel" style="width:110px"></span><span class="pill skel" style="width:96px"></span>';
+  $("agetxt").textContent = "…";
+  $("coverage").hidden = true;
+  status("Loading prices…");
+  $("view").innerHTML = '<p class="mute">Loading prices…</p>';
+  tabMod(curTab()).catch(() => {});
+  load();
 }
 
 // ---- window picker: three buttons up front, every other window under Options ----
@@ -177,8 +232,9 @@ initSort();
 $("guidebtn").onclick = () => toggleGuide($("guide").hidden);
 $("optbtn").onclick = () => toggleOpts($("opts").hidden);
 if (read("guide") === "1") { $("guide").hidden = false; $("guidebtn").setAttribute("aria-expanded", "true"); $("guidebtn").classList.add("on"); renderGuide(); }
+{ const q = new URLSearchParams(location.search).get("game"), g = GAMES[q] ? q : GAMES[read("game")] ? read("game") : "poe1"; state.game = g; if (GAMES[q]) store("game", g); syncUrl(); gameButtons(); }
 { let t = read("tab"); if (t === "movers" || t === "items") { const old = t; tabMod(TABS[1]).then(p => p.open(old), () => {}); t = "prices"; } if (TABS.some(x => x.id === t)) state.tab = t; }
-tabMod(TABS.find(t => t.id === state.tab) || TABS[0]).catch(() => {});   // start loading the open tab alongside the prices
+tabMod(curTab()).catch(() => {});   // start loading the open tab alongside the prices
 try { const w = JSON.parse(read("window")); if (WINDOWS.some(x => x.k === w?.k)) state.window = { k: w.k, custom: Number(w.custom) || 36 }; } catch {}
 renderTabs();
 windowControls();

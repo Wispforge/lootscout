@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LootScout · What's worth farming in Path of Exile</title>
-<meta name="description" content="Which Path of Exile farms' rewards are getting more valuable, from hourly poe.ninja prices.">
+<meta name="description" content="Which Path of Exile 1 and 2 farms' rewards are getting more valuable, from hourly poe.ninja prices.">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- Link previews (Discord, Reddit, X…). __SITE__ becomes the site's URL at deploy (.github/workflows/fetch.yml). -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LootScout">
 <meta property="og:title" content="LootScout: what's worth farming right now">
-<meta property="og:description" content="Path of Exile farms ranked by how their drops' prices are moving, from hourly poe.ninja data. Plus movers, bosses, and recipe and gem flips.">
+<meta property="og:description" content="Path of Exile 1 and 2 farms ranked by how their drops' prices are moving, from hourly poe.ninja data. Plus movers, and for PoE1 bosses, recipe and gem flips.">
 <meta property="og:url" content="__SITE__/">
 <meta property="og:image" content="__SITE__/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -40,6 +40,7 @@
     </div>
     <div class="tools">
       <div class="facts">
+        <div class="seg gseg" id="gameseg" role="group" aria-label="Game"><button type="button" aria-pressed="true">PoE1</button><button type="button" aria-pressed="false">PoE2</button></div>
         <span class="pills" id="stats" aria-label="Market summary"><span class="pill skel" style="width:110px"></span><span class="pill skel" style="width:96px"></span></span>
         <span class="pill age" id="age" data-tip="New prices land about every hour"><span class="rlbl">Updated</span> <b id="agetxt">…</b></span>
       </div>
@@ -67,7 +68,7 @@
 </main>
 <footer class="small mute">
   <p class="human"><b>LootScout</b> is a side project by Wispforge.</p>
-  <p class="human"><b>What's new</b> · 9 Dec: first visit downloads about half as much · 8 Dec: Investments tab · 5 Dec: renamed to LootScout</p>
+  <p class="human"><b>What's new</b> · 9 Dec: Path of Exile 2 (switch at the top: Farms and Prices) · 9 Dec: first visit downloads about half as much · 8 Dec: Investments tab · 5 Dec: renamed to LootScout</p>
   <p>Price data from <a href="https://poe.ninja" rel="noopener">poe.ninja</a>, pulled hourly. Past-league prices (Investments): <a href="https://poe.ninja/poe1/data" rel="noopener">poe.ninja data dumps</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>. This site is not affiliated with or endorsed by Grinding Gear Games. Item art © Grinding Gear Games.</p>
 </footer>
 <div id="tip" class="tip" role="tooltip" hidden></div>

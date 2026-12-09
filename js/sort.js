@@ -1,6 +1,6 @@
 // Click-to-sort for every table and list header. Values from data-v / data-t, else the cell's text.
 // Sorts are remembered per table and re-applied after a re-render.
-import { state } from "./state.js";
+import { state, M } from "./state.js";
 
 const saved = new Map();   // key -> {col, dir: 1 | -1}
 let busy = false;
@@ -41,8 +41,8 @@ export function value(el, col) {
   if (!line || /^[–-]$/.test(line)) return null;
   if (col > 0) {
     // first line with a digit: change arrows and screen-reader words can sit on lines of their own
-    const m = /([+\-−]?)\s*(\d[\d,]*(?:\.\d+)?)\s*(div|c\b|%)?/.exec((lines.find(l => /\d/.test(l)) || "").replace(/^(up|down|about flat)\s/, ""));
-    if (m) { let v = Number(m[2].replace(/,/g, "")); if (m[1] && m[1] !== "+") v = -v; if (m[3] === "div") v *= state.snap?.div || 1; return v; }
+    const v = M().parse((lines.find(l => /\d/.test(l)) || "").replace(/^(up|down|about flat)\s/, ""), state.snap?.div);
+    if (v != null) return v;
   }
   const t = line.replace(/^▶\s*/, "").toLowerCase();
   return /^\d+$/.test(t) ? Number(t) : t;

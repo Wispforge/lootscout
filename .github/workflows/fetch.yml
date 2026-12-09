@@ -100,7 +100,7 @@ jobs:
           V=$(git rev-parse --short HEAD)
           mkdir _site
           cp -r index.html 404.html favicon.svg og.jpg css js data fonts _site/
-          rm _site/data/icons.json   # only fetch.mjs reads it
+          rm _site/data/icons.json   # only fetch.mjs reads it (data/ includes PoE2's data/poe2/)
           if [ "$WEBP" = "success" ]; then
             mkdir _site/icons && cp .cache/webp/*.webp _site/icons/
             sed -i 's#ICON_EXT = "png"#ICON_EXT = "webp"#' _site/js/config.js

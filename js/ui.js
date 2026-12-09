@@ -1,9 +1,10 @@
 // Formatting and shared HTML: changes, icons, name colours, sparklines, supply tags, item table.
-import { state } from "./state.js";
+import { state, M } from "./state.js";
 import { changes, liquid, isStash, sinceChange, supply } from "./metrics.js";
 import { agoText } from "./timeline.js";
 import { gl } from "./glossary.js";
 import { ICON_EXT } from "./config.js";
+import { num } from "./money.js";
 
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -18,20 +19,21 @@ export const pct = v => {
   const d = dir(v), t = (v * 100).toFixed(Math.abs(v) < .1 ? 1 : 0);
   return `<span class="chg ${d}"><i aria-hidden="true">${ARROW[d]}</i><span class="sr">${WORD[d]} </span>${+t === 0 ? "0.0" : (v > 0 ? "+" : "") + t.replace("-", "−")}%</span>`;
 };
-export const num = v => v >= 1000 ? Math.round(v).toLocaleString("en-US") : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toPrecision(2);
-export const price = c => c >= state.snap.div ? num(c / state.snap.div) + " div" : num(c) + "c";
-/** Signed chaos amount: "+36c", "−1.2 div" (a divine or more is shown in divines). */
+export { num };
+/** Price in the game's base unit: "156c" / "37ex", or divines from 1 div up (js/money.js). */
+export const price = c => M().fmt(c, state.snap.div);
+/** Signed amount: "+36c", "+12ex", "−1.2 div" (a divine or more is shown in divines). */
 export const signedPrice = d => (d > 0 ? "+" : d < 0 ? "−" : "±") + price(Math.abs(d));
-/** How much a chaos series moved over a horizon ("short" | "mid" | "long"), as a small line under its %. */
+/** How much a price series moved over a horizon ("short" | "mid" | "long"), as a small line under its %. */
 export function amt(s, k, tl = state.tl) {
   if (!s) return "";
   const i = k === "short" ? tl.iS : k === "mid" ? tl.iM : 0, d = s[tl.L] - s[i];
-  const alt = Math.abs(d) >= state.snap.div ? Math.round(Math.abs(d)) + "c" : (Math.abs(d) / state.snap.div * 100).toFixed(Math.abs(d) / state.snap.div < .1 ? 1 : 0) + "% of a divine";
+  const alt = Math.abs(d) >= state.snap.div ? Math.round(Math.abs(d)) + M().sym : (Math.abs(d) / state.snap.div * 100).toFixed(Math.abs(d) / state.snap.div < .1 ? 1 : 0) + "% of a divine";
   return `<small class="amt" title="${d < 0 ? "Down" : "Up"} ${esc(price(Math.abs(d)))} (${alt}) per item">${signedPrice(d)}</small>`;
 }
 
 /** In-game name colour for a category. */
-export const rarity = c => c === "DivinationCard" ? "div" : c === "SkillGem" ? "gem" : /^Unique/.test(c) ? "unique"
+export const rarity = c => c === "DivinationCard" ? "div" : c === "SkillGem" || c === "UncutGems" || c === "LineageSupportGems" ? "gem" : /^Unique/.test(c) ? "unique"
   : /Map$/.test(c) ? "magic" : c === "Beast" ? "rare" : c === "BaseType" || c === "ClusterJewel" ? "normal" : "currency";
 export const itemName = (c, it) => `<span class="c-${rarity(c)}">${esc(it.n)}</span>`;
 
@@ -118,6 +120,6 @@ export function itemRows(list, sortId) {
     const ch = x.s ? changes(x.s) : {};
     const thin = !liquid(x.it, x.c), sp = supply(x.c, x.it);
     const key = esc(x.c + "|" + x.it.id);
-    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${thin ? '<span class="thin">rarely traded</span>' : ""}${tightTag(sp)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : num(x.it.v || 0) + "c"}</td><td>${pct(ch.short)}${amt(x.s, "short")}</td><td>${pct(ch.mid)}${amt(x.s, "mid")}</td><td>${pct(ch.long)}${amt(x.s, "long")}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt chc">${spark(x.s, x.it.n, 220, 30, undefined, true)}</td></tr>`;
+    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${thin ? '<span class="thin">rarely traded</span>' : ""}${tightTag(sp)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : M().base(x.it.v || 0)}</td><td>${pct(ch.short)}${amt(x.s, "short")}</td><td>${pct(ch.mid)}${amt(x.s, "mid")}</td><td>${pct(ch.long)}${amt(x.s, "long")}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt chc">${spark(x.s, x.it.n, 220, 30, undefined, true)}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
