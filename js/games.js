@@ -105,7 +105,7 @@ export const GAMES = {
   poe2: {
     id: "poe2", label: "PoE2", name: "Path of Exile 2", api: "https://poe.ninja/poe2/api", root: "data/poe2/", unit: "ex",
     EX: EX2, ST: ST2, CORE: CORE2, LABEL: LABEL2, LEAGUE_START: LEAGUE_START2, FARMS: FARMS2,
-    tabs: ["farms", "prices"],
+    tabs: ["farms", "prices", "flips"],
     th: div => ({ liquid: 1.2 * div, listed: 10, market: .006 * div, moverP: .012 * div, moverV: 6 * div }),
   },
 };

@@ -1,8 +1,9 @@
-// Flips: recipes (combine, essences, oils) and gem levelling / Vaal EV. Asking prices, so upper bounds.
-import { state } from "../state.js";
+// Flips: recipes (PoE1 combine, essences, oils; PoE2 js/recipes.js) and PoE1 gem levelling / Vaal EV. Upper bounds.
+import { state, M } from "../state.js";
+import { RECIPES2 } from "../recipes.js";
 import { loadExtra } from "../data.js";
 import { esc, price, icon, ago, itemLink } from "../ui.js";
-import { liquid } from "../metrics.js";
+import { liquid, TH } from "../metrics.js";
 import { gl } from "../glossary.js";
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -16,9 +17,14 @@ const MINS = [3, 5, 10, 20, 50, 100];
 const ROUTES = { best: "Best route", level: "Level and sell", vaal: "Level and Vaal" };
 
 /** The section switcher: show every section, or just one. */
-const SHOW = { all: "Everything", combine: "Combine pieces", essence: "Essences", oil: "Oils", exceptional: "Exceptional gem Vaal", gems: "Gem levelling" };
+const SHOW1 = { all: "Everything", combine: "Combine pieces", essence: "Essences", oil: "Oils", exceptional: "Exceptional gem Vaal", gems: "Gem levelling" };
+const SHOW2 = { all: "Everything", rune: "Runes", essence: "Essences", emotion: "Liquid emotions", combine: "Combine pieces" };
+const poe2 = () => state.game === "poe2";
+const SHOW = () => poe2() ? SHOW2 : SHOW1;
+/** The picked section, or everything when this game doesn't have it. */
+const shown = () => SHOW()[opts.show] ? opts.show : "all";
 const opts = {
-  show: SHOW[read("flips.show")] ? read("flips.show") : "all",
+  show: read("flips.show") || "all",
   min: MINS.includes(Number(read("flips.min"))) ? Number(read("flips.min")) : 10,
   route: ROUTES[read("flips.route")] ? read("flips.route") : "best",
   q: "",
@@ -166,7 +172,9 @@ function findItem(n) {
   return null;
 }
 
+/** Every recipe of a section that has prices: {ins: [{c, it, k}], B, cost, profit, ret, thin}. */
 function recipeRows(kind) {
+  if (poe2()) return RECIPES2[kind].map(([ins, out]) => recipeRow(ins, out)).filter(Boolean);
   const pairs = [];
   if (kind === "combine") for (const [a, k, b] of COMBINE) pairs.push([a, k, b]);
   if (kind === "essence") for (const it of state.snap.cats.Essence || []) {
@@ -174,34 +182,38 @@ function recipeRows(kind) {
     if (i >= 0 && i < ESSENCE_TIERS.length - 1) pairs.push([it.n, 3, [ESSENCE_TIERS[i + 1], ...rest].join(" ")]);
   }
   if (kind === "oil") OIL_TIERS.slice(0, -1).forEach((t, i) => pairs.push([`${t} Oil`, 3, `${OIL_TIERS[i + 1]} Oil`]));
-  const rows = [];
-  for (const [a, k, b] of pairs) {
-    const A = findItem(a), B = findItem(b);
-    if (!A || !B || !(A.it.p > 0) || !(B.it.p > 0) || !match(a + " " + b)) continue;
-    const cost = k * A.it.p, profit = B.it.p - cost;
-    rows.push({ A, B, k, cost, profit, ret: profit / cost, thin: !liquid(A.it, A.c) || !liquid(B.it, B.c) });
-  }
-  return rows;
+  return pairs.map(([a, k, b]) => recipeRow([[a, k]], b)).filter(Boolean);
+}
+function recipeRow(inputs, out) {
+  const ins = inputs.map(([n, k]) => ({ ...findItem(n), k })), B = findItem(out);
+  if (!B || !(B.it.p > 0) || ins.some(x => !(x.it?.p > 0)) || !match([...inputs.map(x => x[0]), out].join(" "))) return null;
+  const cost = ins.reduce((a, x) => a + x.k * x.it.p, 0), profit = B.it.p - cost;
+  return { ins, B, cost, profit, ret: profit / cost, thin: [...ins, B].some(x => !liquid(x.it, x.c)) };
 }
 
 function recipeTable(kind, title, sub, note) {
-  const all = recipeRows(kind), list = all.filter(r => r.profit > 0).sort((a, z) => z.ret - a.ret);
-  const vol = (x) => `${cnt(x.it.v)}c traded`;
+  const all = recipeRows(kind), list = all.filter(r => r.profit > 0).sort((a, z) => (poe2() ? a.thin - z.thin : 0) || z.ret - a.ret);   // PoE2: the ones you can actually fill come first
+  const vol = (x) => `${cnt(x.it.v)}${M().sym} traded`, floor = M().base(Math.round(TH().liquid));
+  const least = xs => xs.reduce((a, b) => b.it.v < a.it.v ? b : a);   // the input that is hardest to buy
   const body = list.map(r => `<tr>
-      <td class="item" data-t="${esc(r.B.it.n.toLowerCase())}"><span>${icon(r.B.it, r.B.c, 28)}<span>${itemLink(r.B.c, r.B.it)}${r.thin ? ' <span class="thin" tabindex="0" data-tip="Input or output trades under 200c a day: hard to buy or sell in bulk.">rarely traded</span>' : ""}<small class="mute">from ${r.k} × ${itemLink(r.A.c, r.A.it)}</small><small class="mp">${profitCell(r.profit)}</small></span></span></td>
-      <td data-v="${r.cost}">${price(r.cost)}<small class="mute">${r.k} × ${price(r.A.it.p)}</small></td>
+      <td class="item" data-t="${esc(r.B.it.n.toLowerCase())}"><span>${icon(r.B.it, r.B.c, 28)}<span>${itemLink(r.B.c, r.B.it)}${r.thin ? ' <span class="thin" tabindex="0" data-tip="Input or output trades under ${floor} a day: hard to buy or sell in bulk.">rarely traded</span>' : ""}<small class="mute">from ${r.ins.map(x => `${x.k} × ${itemLink(x.c, x.it)}`).join(" + ")}</small><small class="mp">${profitCell(r.profit)}</small></span></span></td>
+      <td data-v="${r.cost}">${price(r.cost)}<small class="mute">${r.ins.map(x => `${x.k} × ${price(x.it.p)}`).join(" + ")}</small></td>
       <td data-v="${r.B.it.p}">${price(r.B.it.p)}</td>
       <td data-v="${r.profit}">${profitCell(r.profit)}</td>
       <td data-v="${r.ret}"><b class="up">+${Math.round(r.ret * 100)}%</b></td>
-      <td class="opt" data-v="${r.A.it.v}">${vol(r.A)}</td>
+      <td class="opt" data-v="${least(r.ins).it.v}">${vol(least(r.ins))}</td>
       <td class="opt" data-v="${r.B.it.v}">${vol(r.B)}</td></tr>`).join("");
   const losers = all.length - list.length;
   return `<section class="fsec" data-fs="${kind}"><h3 class="fh">${title} <span class="mute">${sub}</span></h3><p class="lead">${note}</p>
-    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th${gl("asking")}>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">Nothing profitable right now.</td></tr>`}</tbody></table></div>
-    <p class="small mute">${list.length} profitable, ranked by return${losers ? `; ${losers} more lose money and are hidden` : ""}. "Traded" is chaos traded on the currency exchange per day; a "thin" side is hard to fill in bulk.</p></section>`;
+    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th${poe2() ? "" : gl("asking")}>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">${all.length ? "Nothing profitable right now." : "No prices for these yet."}</td></tr>`}</tbody></table></div>
+    <p class="small mute">${list.length} profitable, ranked by return${losers ? `; ${losers} more lose money and are hidden` : ""}. "Traded" is ${M().name} traded on the currency exchange per day.</p></section>`;
 }
 
 function recipeSection() {
+  if (poe2()) return recipeTable("rune", "Runes", "3 → 1 of the next tier", "Three of the same rune make one of the next tier at the Forgemaster's Bench (called the Reforging Bench before 1.0): Lesser → normal → Greater. It stops there: Greater runes don't become Perfect.")
+    + recipeTable("essence", "Essences", "3 → 1 of the next tier", "Three of the same essence make one of the next tier at the same bench: Lesser → normal → Greater. Perfect essences can't be made this way.")
+    + recipeTable("emotion", "Liquid emotions", "3 → 1 of the next", "Three of the same emotion make one of the next, in this order: Ire → Guilt → Greed → Paranoia → Envy → Disgust → Despair → Fear → Suffering → Isolation.")
+    + recipeTable("combine", "Combine pieces", "buy the pieces, sell the whole", "300 Simulacrum splinters make a Simulacrum, 10 shards make an orb, and an Origin Spark and an Origin Cradle combine into an Origin Core at the Tower of Origins.");
   return recipeTable("combine", "Combine pieces", "buy splinters or shards, sell the whole", "Splinters and shards combine by stacking them in your inventory: 100 Timeless splinters make an emblem, 300 Simulacrum splinters a Simulacrum, 10 Crescent splinters a Maven's Writ, 20 shards an orb.")
     + recipeTable("essence", "Essence upgrades", "3 → 1 of the next tier", "Sell 3 essences of the same kind and tier to any vendor for 1 of the next tier.")
     + recipeTable("oil", "Oil upgrades", "3 → 1 at Cassia", "Cassia combines 3 oils of one colour into 1 of the next (Clear → Sepia → … → Silver → Golden). Check in game where her upgrade is offered this league.");
@@ -219,7 +231,7 @@ function section() {
 }
 
 function startLoad() {
-  if (extra || extraErr) return;
+  if (poe2() || extra || extraErr) return;   // PoE2 has recipes only: no big gem file
   loadExtra().then(x => { extra = x; }, e => { extraErr = e.message; }).then(() => { if (state.tab === "flips" && rootEl?.isConnected) redraw(); });
 }
 
@@ -231,9 +243,10 @@ function redraw() {
 /** Hide every section but the picked one (or none, for "Everything"); the gem settings only show for gem sections. */
 function showSections() {
   if (!rootEl) return;
-  rootEl.querySelectorAll("[data-fs]").forEach(s => { s.hidden = opts.show !== "all" && !s.dataset.fs.split(" ").includes(opts.show); });
-  rootEl.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === opts.show));
-  rootEl.querySelectorAll(".gemopt").forEach(l => { l.hidden = opts.show !== "all" && opts.show !== "gems" && opts.show !== "exceptional"; });
+  const show = shown();
+  rootEl.querySelectorAll("[data-fs]").forEach(s => { s.hidden = show !== "all" && !s.dataset.fs.split(" ").includes(show); });
+  rootEl.querySelectorAll("[data-show]").forEach(b => b.setAttribute("aria-pressed", b.dataset.show === show));
+  rootEl.querySelectorAll(".gemopt").forEach(l => { l.hidden = show !== "all" && show !== "gems" && show !== "exceptional"; });
 }
 
 export default {
@@ -241,14 +254,16 @@ export default {
   label: "Flips",
   render() {
     startLoad();
-    return `<div class="eyebrow">Flips <span class="mute">recipes and gems</span></div>
-      <div class="seg fshow" role="group" aria-label="Show">${Object.entries(SHOW).map(([k, v]) => `<button type="button" data-show="${k}" aria-pressed="${k === opts.show}">${esc(v)}</button>`).join("")}</div>
+    const two = poe2();
+    return `<div class="eyebrow">Flips <span class="mute">${two ? "buy cheap items, combine them, sell the result" : "recipes and gems"}</span></div>
+      <div class="seg fshow" role="group" aria-label="Show">${Object.entries(SHOW()).map(([k, v]) => `<button type="button" data-show="${k}" aria-pressed="${k === shown()}">${esc(v)}</button>`).join("")}</div>
       <div class="bctl controls">
-        <span class="gemopt">${sel("froute", ROUTES, opts.route, "Profit from")}</span>
-        <span class="gemopt">${sel("fmin", Object.fromEntries(MINS.map(m => [m, m + "+ listings"])), opts.min, "Min listings")}</span>
-        <label><span>Search</span><input id="fq" type="search" placeholder="Item or gem name" value="${esc(opts.q)}" autocomplete="off"></label>
-      </div><div id="frec" class="flipsec">${recipeSection()}</div><div id="flist" class="flipsec">${section()}</div>
-      <p class="small mute">Prices are poe.ninja asking prices${extra ? `, pulled ${ago(extra.t)}` : ""}: real sales land lower, so treat each profit as a ceiling. Gems whose level 1 or finished version has fewer than ${opts.min} listings are hidden (the "Min listings" setting; poe.ninja itself leaves out anything under 3). Prices only, no trend: the time range does not apply here.</p>`;
+        ${two ? "" : `<span class="gemopt">${sel("froute", ROUTES, opts.route, "Profit from")}</span>
+        <span class="gemopt">${sel("fmin", Object.fromEntries(MINS.map(m => [m, m + "+ listings"])), opts.min, "Min listings")}</span>`}
+        <label><span>Search</span><input id="fq" type="search" placeholder="${two ? "Item name" : "Item or gem name"}" value="${esc(opts.q)}" autocomplete="off"></label>
+      </div><div id="frec" class="flipsec">${recipeSection()}</div>${two ? `
+      <p class="small mute">Prices are averages from the in-game currency exchange. A bulk order moves the price against you, and every order costs gold, which isn't counted: treat each profit as a ceiling. The time range does not apply here.</p>` : `<div id="flist" class="flipsec">${section()}</div>
+      <p class="small mute">Prices are poe.ninja asking prices${extra ? `, pulled ${ago(extra.t)}` : ""}: real sales land lower, so treat each profit as a ceiling. Gems whose level 1 or finished version has fewer than ${opts.min} listings are hidden (the "Min listings" setting; poe.ninja itself leaves out anything under 3). Prices only, no trend: the time range does not apply here.</p>`}`;
   },
   mount(root) {
     rootEl = root;
@@ -260,7 +275,7 @@ export default {
     q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => { opts.q = q.value.trim(); redraw(); }, 150); };
     root.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { opts.show = b.dataset.show; store("flips.show", opts.show); showSections(); });
     showSections();
-    root.querySelector("#flist").addEventListener("click", e => {
+    root.querySelector("#flist")?.addEventListener("click", e => {
       const b = e.target.closest("button.xp"); if (!b) return;
       const id = b.dataset.x; openRows.has(id) ? openRows.delete(id) : openRows.add(id);
       redraw();

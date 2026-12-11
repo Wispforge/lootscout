@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { GAMES, pickLeague } from "../js/games.js";
 import * as config from "../js/config.js";
 import { money } from "../js/money.js";
+import { RECIPES2 } from "../js/recipes.js";
 
 const L = (name, o = {}) => ({ name, url: name.toLowerCase().replace(/[^a-z0-9]+/g, ""), hardcore: false, isPrivate: false, ...o });
 const pick = (g, leagues) => pickLeague(g, { economyLeagues: leagues })?.name ?? null;
@@ -46,10 +47,19 @@ test("PoE2 config: exalted, own data root, thresholds follow the divine", () => 
   const g = GAMES.poe2;
   assert.equal(g.unit, "ex");
   assert.equal(g.root, "data/poe2/");
-  assert.deepEqual(g.tabs, ["farms", "prices"]);
+  assert.deepEqual(g.tabs, ["farms", "prices", "flips"]);
   const a = g.th(100), b = g.th(400);
   assert.equal(b.liquid / a.liquid, 4);   // 4× the exalts per divine → 4× the exalted threshold
   for (const f of g.FARMS) for (const [c] of [...f.drops, ...(f.inputs || [])]) assert.ok(g.CORE.includes(c), `${f.name}: ${c} is not a PoE2 category`);
+});
+
+test("PoE2 recipes: three of a tier make the next, nothing makes a Perfect rune or essence", () => {
+  const all = Object.values(RECIPES2).flat();
+  assert.deepEqual(RECIPES2.rune.slice(0, 2), [[[["Lesser Desert Rune", 3]], "Desert Rune"], [[["Desert Rune", 3]], "Greater Desert Rune"]]);
+  assert.deepEqual(RECIPES2.emotion.at(-1), [[["Concentrated Liquid Suffering", 3]], "Concentrated Liquid Isolation"]);
+  assert.equal(RECIPES2.rune.length, 32);
+  assert.equal(RECIPES2.essence.length, 38);
+  assert.ok(!all.some(([, out]) => /^Perfect /.test(out)));
 });
 
 test("money: PoE1 chaos formatting unchanged", () => {
