@@ -4,6 +4,7 @@ import { basket, adjusted, changes, supply, isStash, liquid, byId, divSeries, fi
 import { priceSeries, volSeries, agoText, fmtTime, longH } from "./timeline.js";
 import { $, esc, pct, num, price, amt, icon, itemName, itemRows, supplyPct, tightTag } from "./ui.js";
 import { gl } from "./glossary.js";
+import { reportLink } from "./feedback.js";
 
 let cur = null, back = null, cunit = "c", lastFocus = null, chartData = null;
 let where = null;                                       // "drawer" | "dock" | null: where `cur` is showing
@@ -152,7 +153,7 @@ function render() {
     const p = PANELS[cur.type];
     if (!p.exists(cur.id)) { if (where === "drawer") closeDetail(); else body.innerHTML = ""; return; }
     const { head: h, html } = p.render(cur.id);
-    body.innerHTML = `<header class="ph">${h}${closeBtn()}</header>${html}`;
+    body.innerHTML = `<header class="ph">${h}${closeBtn()}</header>${html}${report()}`;
     chartData = null;
     wire();
     p.mount?.(body);
@@ -179,7 +180,7 @@ function render() {
     const f = G().FARMS.find(x => x.name === cur.name);
     if (!f) { if (where === "drawer") closeDetail(); else body.innerHTML = ""; return; }
     const r = basket(f), rc = basket(f, cunit === "div" ? "div" : "c");
-    if (r.empty || rc.empty) { body.innerHTML = `<header class="ph"><h2 id="ptitle">${esc(f.name)}</h2>${closeBtn()}</header><p class="mute">No usable price history for this farm right now.</p>`; wire(); return; }
+    if (r.empty || rc.empty) { body.innerHTML = `<header class="ph"><h2 id="ptitle">${esc(f.name)}</h2>${closeBtn()}</header><p class="mute">No usable price history for this farm right now.</p>${report()}`; wire(); return; }
     values = rc.idx.map(v => v / rc.idx[0] * 100);
     // volume: chaos/exalted traded by the exchange drops, else the stash drops' listings
     const ex = r.used.filter(x => !isStash(x.c)), pool = ex.length ? ex : r.used;
@@ -206,7 +207,7 @@ function render() {
     <div class="readout" id="readout" aria-live="off"></div>
     <div class="chart" id="chart"></div>
     ${tl.sparkPts ? `<p class="small cov">Shaded part: poe.ninja's daily sparkline (hourly history doesn't reach that far yet), so it is smoothed and has no volume.</p>` : ""}
-    ${below}`;
+    ${below}${report()}`;
   chartData = values ? { values, vol, volLabel, valFmt } : null;
   drawChart();
   wire();
@@ -214,6 +215,8 @@ function render() {
   else if (lightDrawer()) markRows();
   document.dispatchEvent(new CustomEvent("detailshown", { detail: { where, farm: (back || cur).type === "farm" ? (back || cur).name : null } }));
 }
+/** The "Something wrong?" link, saying what is open (and the price shown, for an item). */
+const report = () => { const it = cur.type === "item" && byId(cur.c, cur.id); return reportLink(titleOf(cur) + (it ? ` (${G().LABEL[cur.c] || cur.c}, ${M().base(it.p)})` : "")); };
 const closeBtn = () => where === "drawer" ? '<button class="x" aria-label="Close">✕</button>' : "";
 
 function wire() {
@@ -316,6 +319,6 @@ addEventListener("keydown", ev => { if (ev.key === "Escape" && where === "drawer
 // wide drawer: a click outside it (and not on another row or item) closes it
 document.addEventListener("click", ev => {
   if (!lightDrawer() || !ev.isTrusted) return;
-  if (ev.target.closest?.("#panel,[data-farm],[data-item],[data-row],#tip,#scrim") || !ev.target.isConnected) return;
+  if (ev.target.closest?.("#panel,[data-farm],[data-item],[data-row],#tip,#scrim,dialog") || !ev.target.isConnected) return;
   closeDetail();
 });

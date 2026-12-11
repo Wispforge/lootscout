@@ -8,6 +8,7 @@ import { WINDOWS, buildTimeline, priceSeries } from "./timeline.js";
 import { $, esc, pct, num, ago, initTooltips } from "./ui.js";
 import { initSort, clearSorts } from "./sort.js";
 import { initGlossary, renderGuide, toggleGuide, gl } from "./glossary.js";
+import { initFeedback } from "./feedback.js";
 import { openItem, openFarm, closeDetail, refreshDetail, setDock } from "./detail.js";
 const TABS = [
   { id: "farms", label: "Farms", load: () => import("./tabs/farms.js") },
@@ -228,6 +229,7 @@ addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("opts").hidden
 initTooltips();
 initGlossary();
 initSort();
+initFeedback();
 // "How to read this" (the ? button): closed unless the visitor left it open.
 $("guidebtn").onclick = () => toggleGuide($("guide").hidden);
 $("optbtn").onclick = () => toggleOpts($("opts").hidden);
