@@ -18,6 +18,9 @@ const exists = p => access(p).then(() => true, () => false);
 const mapPath = path.join(ROOT, "scripts/cardart.json");
 const map = await readFile(mapPath, "utf8").then(JSON.parse, () => ({}));
 const latest = JSON.parse(await readFile(path.join(ROOT, "data/latest.json"), "utf8"));
+// Every card the trade site knows (its ids are poe.ninja's): poe.ninja's own list gains and loses rare cards by the hour.
+const known = (await (await fetch(`${TRADE}/data/static`, { headers: { "User-Agent": UA } })).json()).result.find(x => x.id === "Cards").entries.map(e => ({ id: e.id, n: e.text }));
+const cards = [...new Map([...known, ...latest.cats.DivinationCard].map(x => [x.id, x])).values()];
 const cap = w => w[0].toUpperCase() + w.slice(1);
 
 /** The picture, or null when the CDN has none under that name. */
@@ -26,9 +29,10 @@ async function art(file) {
   const r = await fetch(`${CDN}${file}.png`, { headers: { "User-Agent": UA } });
   return r.ok && /^image\//.test(r.headers.get("content-type") || "") ? Buffer.from(await r.arrayBuffer()) : null;
 }
+const iconPath = file => path.join(ROOT, "icons", createHash("sha1").update(`${CDN}${file}.png`).digest("hex").slice(0, 12) + ".png");
 /** Small palette PNG under the same name fetch.mjs would give this URL. */
 async function save(file, buf) {
-  const dest = path.join(ROOT, "icons", createHash("sha1").update(`${CDN}${file}.png`).digest("hex").slice(0, 12) + ".png");
+  const dest = iconPath(file);
   if (!(await exists(dest))) await writeFile(dest, await sharp(buf).png({ palette: true, colours: 128, effort: 10 }).toBuffer());
   return (await stat(dest)).size;
 }
@@ -46,7 +50,7 @@ async function fromTrade(name) {
 
 let bytes = 0;
 const lost = [];
-for (const { id, n } of latest.cats.DivinationCard) {
+for (const { id, n } of cards) {
   let buf = null;
   if (!map[id]) {
     const words = n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’,.!?]/g, "").split(/[\s-]+/).filter(Boolean);
@@ -57,8 +61,12 @@ for (const { id, n } of latest.cats.DivinationCard) {
     catch (e) { console.warn(`  ${n}: ${e.message}`); }
   }
   if (!map[id]) { lost.push(n); continue; }
-  buf ||= await art(map[id]);
+  if (!buf && !(await exists(iconPath(map[id])))) buf = await art(map[id]);
   if (buf) bytes += await save(map[id], buf);
 }
 await writeFile(mapPath, JSON.stringify(Object.fromEntries(Object.entries(map).sort()), null, 1) + "\n");
+// so fetch.mjs does not spend its icon budget on files that are already here
+const iconsJson = path.join(ROOT, "data/icons.json"), icons = JSON.parse(await readFile(iconsJson, "utf8"));
+for (const file of Object.values(map)) if (await exists(iconPath(file))) icons[`${CDN}${file}.png`] = path.basename(iconPath(file));
+await writeFile(iconsJson, JSON.stringify(icons));
 console.log(`${Object.keys(map).length} cards, ${Math.round(bytes / 1024)} KB. No picture: ${lost.join(", ") || "none"}`);
