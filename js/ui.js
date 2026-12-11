@@ -37,9 +37,11 @@ export const rarity = c => c === "DivinationCard" ? "div" : c === "SkillGem" || 
   : /Map$/.test(c) ? "magic" : c === "Beast" ? "rare" : c === "BaseType" || c === "ClusterJewel" ? "normal" : "currency";
 export const itemName = (c, it) => `<span class="c-${rarity(c)}">${esc(it.n)}</span>`;
 
-/** Cached icon; divination cards have no art from poe.ninja, so they get a card glyph. */
-export const icon = (it, c, size = 22) => it.i
-  ? `<img class="ico" src="icons/${esc(it.i)}.${ICON_EXT}" alt="" loading="lazy" width="${size}" height="${size}" style="--s:${size}px">`
+/** Cached icon. Divination cards show their in-game picture (scripts/cards.mjs) in a small card frame, or a plain
+ *  card glyph when it isn't known. */
+export const icon = (it, c, size = 22) => it.i && c === "DivinationCard"
+  ? `<img class="ico card" src="icons/${esc(it.i)}.${ICON_EXT}" alt="" loading="lazy" style="--s:${size}px">`
+  : it.i ? `<img class="ico" src="icons/${esc(it.i)}.${ICON_EXT}" alt="" loading="lazy" width="${size}" height="${size}" style="--s:${size}px">`
   : c === "DivinationCard" ? `<span class="cardglyph" style="width:${Math.round(size * .7)}px;height:${size}px"></span>`
   : `<span class="ico" style="--s:${size}px"></span>`;
 

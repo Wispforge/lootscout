@@ -66,11 +66,11 @@ export const LEAGUE_START2 = {};
  * poe.ninja names could not be seen before the 1.0 league (Standard has no stash data): add them as
  * `inputs` on launch day. Anything not sourced is market-only, said in its note. */
 export const FARMS2 = [
-  F("Breach", [["Breach", /./]], { note: "Catalysts, Breach splinters and Breachstones (poe.ninja's Breach group). Entry tablet to add after launch." }),
-  F("Delirium", [["Delirium", /./], ["Fragments", /^Simulacrum/]], { note: "Liquid emotions plus Simulacrum and its splinters. Entry tablet to add after launch." }),
-  F("Ritual", [["Ritual", /./]], { note: "Omens and An Audience with the King (poe.ninja's Ritual group). Entry tablet to add after launch." }),
+  F("Breach", [["Breach", /./]], { inputs: [["PrecursorTablets", "Breach Tablet", 1]], note: "Catalysts, Breach splinters and Breachstones (poe.ninja's Breach group)." }),
+  F("Delirium", [["Delirium", /./], ["Fragments", /^Simulacrum/]], { inputs: [["PrecursorTablets", "Delirium Tablet", 1]], note: "Liquid emotions plus Simulacrum and its splinters." }),
+  F("Ritual", [["Ritual", /./]], { inputs: [["PrecursorTablets", "Ritual Tablet", 1]], note: "Omens and An Audience with the King (poe.ninja's Ritual group)." }),
   F("Expedition", [["Expedition", /./]], { note: "poe.ninja's Expedition group: logbooks, fluxes and sagas. Which encounter drops each flux and saga was not checked." }),
-  F("Abyss", [["Abyss", /./]], { note: "Abyssal bones (poe.ninja's Abyss group). Abyss tablets add Abysses to maps (poe2wiki)." }),
+  F("Abyss", [["Abyss", /./]], { inputs: [["PrecursorTablets", "Abyss Tablet", 1]], note: "Abyssal bones (poe.ninja's Abyss group)." }),
   F("Essences", [["Essences", /./]], { note: "All essences." }),
   F("Soul cores", [["SoulCores", /./]], { note: "Market only: soul cores as a whole; where each comes from was not checked." }),
   F("Boss fragments", [["Fragments", /^(?!Simulacrum)/]], { note: "Market only: every fragment except Simulacrum (pinnacle and boss entry items, Reliquary Keys, Fates). Which boss each opens was not checked." }),

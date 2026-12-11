@@ -39,7 +39,11 @@ export function planGrid(w, slug, nowIso, keys, starts = LEAGUE_START) {
   const hist = [...have].sort();
   const histSpan = hist.length ? Math.round((nowMs - keyTime(hist[0])) / H) : 0;
   const requested = requestedHours(w, nowMs, keys, slug, starts);
-  const W = Math.min(requested, Math.max(histSpan, SPARK_REACH));    // nothing is known before this
+  // A league under a week old (launch date, else our first pull: hourly pulls start with the league): only our own
+  // pulls count. poe.ninja's 7-day sparkline would reach back before the launch and leave every chart empty.
+  const started = starts[slug] ? Date.parse(starts[slug]) : keys.length ? Math.min(...keys.map(keyTime)) : -Infinity;
+  const young = nowMs - started < SPARK_REACH * H;
+  const W = Math.max(1, Math.min(requested, young ? histSpan : Math.max(histSpan, SPARK_REACH)));    // nothing is known before this
   const hS = Math.max(1, Math.round(W / 7)), hM = Math.min(W, Math.max(hS, Math.round(3 * W / 7)));
   const step = Math.max(1, Math.ceil(W / MAX_POINTS)), tol = Math.max(1, Math.floor(step / 2));
 
@@ -54,13 +58,13 @@ export function planGrid(w, slug, nowIso, keys, starts = LEAGUE_START) {
     }
     return { a, t: target, src: a <= SPARK_REACH ? "spark" : "none" };
   });
-  return { nowMs, hist, histSpan, requested, W, hS, hM, step, pts };
+  return { nowMs, hist, histSpan, requested, young, W, hS, hM, step, pts };
 }
 
 /** Builds the grid for state.window and downloads the snapshots it needs. onProgress(done, total). */
 export async function buildTimeline(onProgress) {
   const snap = state.snap;
-  const { nowMs, hist, histSpan, requested, hS, hM, step, pts: grid } = planGrid(state.window, snap.slug, snap.t, state.index?.snapshots || [], G().LEAGUE_START);
+  const { nowMs, hist, histSpan, requested, young, hS, hM, step, pts: grid } = planGrid(state.window, snap.slug, snap.t, state.index?.snapshots || [], G().LEAGUE_START);
   let pts = grid;
   // the deploy bundles the quick windows' snapshots into one file each (scripts/rollup.mjs); fine if it is missing
   if (pts.some(p => p.src === "hist")) await loadRollup(snap.slug, state.window.k);
@@ -82,7 +86,7 @@ export async function buildTimeline(onProgress) {
   const near = a => pts.reduce((b, p, i) => Math.abs(p.a - a) < Math.abs(pts[b].a - a) ? i : b, 0);
   const span = pts[0].a;
   const tl = {
-    snap, nowMs, requested, W: span, hS, hM, step, histSpan, pts, L: pts.length - 1, iS: near(hS), iM: near(hM),
+    snap, nowMs, requested, young, W: span, hS, hM, step, histSpan, pts, L: pts.length - 1, iS: near(hS), iM: near(hM),
     labels: { short: fmtH(pts[near(hS)].a), mid: fmtH(pts[near(hM)].a), long: fmtH(span) },
     k: Math.min(2, Math.max(.2, Math.sqrt(span / 168))),   // signal thresholds scale with √(window / 7 days)
     files: got.size, sparkPts: pts.filter(p => p.src === "spark").length,
@@ -94,9 +98,10 @@ export async function buildTimeline(onProgress) {
 
 function coverage(tl, hist) {
   const parts = [];
-  if (state.window.k === "league" && !G().LEAGUE_START[tl.snap.slug]) parts.push(`poe.ninja does not publish league start dates, so this shows everything on record: ${longH(tl.W)}.`);
+  if (state.window.k === "league" && !tl.young && !G().LEAGUE_START[tl.snap.slug]) parts.push(`poe.ninja does not publish league start dates, so this shows everything on record: ${longH(tl.W)}.`);
+  else if (tl.young && tl.requested > tl.W) parts.push(`New league: ${longH(Math.max(tl.histSpan, 1))} of prices so far.`);
   else if (tl.requested > tl.W) parts.push(`Nothing on record reaches back ${longH(tl.requested)}; showing ${longH(tl.W)}.`);
-  if (tl.sparkPts) {
+  if (tl.sparkPts && !tl.young) {
     parts.push(hist.length
       ? `Hourly history only reaches back ${longH(tl.histSpan)} (first pull ${fmtTime(keyTime(hist[0]))}). Older points in this window come from poe.ninja's daily 7-day sparkline, so moves within a day are smoothed and listing counts (supply) are missing there.`
       : `No hourly history yet: this window is read from poe.ninja's daily 7-day sparkline, so moves within a day are smoothed and supply (listing counts) is not available until pulls accumulate.`);

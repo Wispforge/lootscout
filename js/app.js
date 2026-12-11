@@ -4,11 +4,12 @@ import { state, G, M } from "./state.js";
 import { GAMES } from "./games.js";
 import { loadLatest, loadIndex, loadSnapshot, compareChoices, keyTime } from "./data.js";
 import { find, changes, market } from "./metrics.js";
-import { WINDOWS, buildTimeline, priceSeries } from "./timeline.js";
+import { WINDOWS, buildTimeline, priceSeries, longH } from "./timeline.js";
 import { $, esc, pct, num, ago, initTooltips } from "./ui.js";
 import { initSort, clearSorts } from "./sort.js";
 import { initGlossary, renderGuide, toggleGuide, gl } from "./glossary.js";
 import { initFeedback } from "./feedback.js";
+import { LOCAL } from "./site.js";
 import { openItem, openFarm, closeDetail, refreshDetail, setDock } from "./detail.js";
 const TABS = [
   { id: "farms", label: "Farms", load: () => import("./tabs/farms.js") },
@@ -86,7 +87,11 @@ function status(msg) { $("status").textContent = msg; }
 function updatedLine() {
   if (!state.snap) return;
   if (state.snap.ended) status(`No ${G().name} trade league running; showing ${state.snap.league}, which has ended.`);
-  else status(state.snap.failed?.length ? `Could not load ${state.snap.failed.join(", ")} last pull, older values shown.` : "");
+  else {
+    const tl = state.tl, young = tl?.young && tl.requested > tl.W;
+    status([young && (tl.histSpan < 1 ? "New league: first prices just in." : `New league: only ${longH(tl.histSpan)} of prices so far.`),
+      state.snap.failed?.length && `Could not load ${state.snap.failed.map(c => G().LABEL[c] || c).join(", ")} last pull, older values shown.`].filter(Boolean).join(" "));
+  }
 }
 
 function coverageLine() {
@@ -226,6 +231,8 @@ document.addEventListener("pointerdown", ev => {
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("opts").hidden) { toggleOpts(false); $("optbtn").focus(); } });
 
 // ---- start ----
+// Local testing only: ?game=poe2&test=launch reads made-up PoE2 prices (scripts/poe2-testdata.mjs) instead of data/poe2/.
+{ const t = new URLSearchParams(location.search).get("test"); if (LOCAL && /^\w+$/.test(t || "")) GAMES.poe2.root = `.cache/poe2-test/${t}/`; }
 initTooltips();
 initGlossary();
 initSort();

@@ -65,6 +65,11 @@ function parseExchange(j, scale = 1) {
     return { id: l.id, n: it.name || l.id, p: r4(l.primaryValue * scale), v: Math.round((l.volumePrimaryValue || 0) * scale), s: (l.sparkline?.data || []).map(r1), icon: iconUrl(it.image) };
   }).filter(x => x.p > 0);
 }
+/** poe.ninja has no art for divination cards: GGG's picture of each, by card id (scripts/cardart.json, made by cards.mjs). */
+let cardArt = {};
+try { cardArt = JSON.parse(await readFile(path.join(ROOT, "scripts/cardart.json"), "utf8")); } catch (e) { console.warn("No card art list: " + e.message); }
+const withCardArt = list => list.map(x => !x.icon && cardArt[x.id] ? { ...x, icon: `${CDN}/image/divination-card/${cardArt[x.id]}.png` } : x);
+
 /** Viscera: every mod is its own line; keep one row per name at the median price, listings summed. */
 function parseByNameMedian(j) {
   const m = new Map();
@@ -199,7 +204,7 @@ async function poe1() {
     try {
       const j = await getJson(url);
       const list = kind === "exchange" ? parseExchange(j) : kind === "boss" ? parseByNameMedian(j) : parseStash(j, kind === "stash");
-      if (list.length) cats[t] = list;
+      if (list.length) cats[t] = t === "DivinationCard" ? withCardArt(list) : list;
       console.log(`  ${t}: ${list.length}`);
     } catch (e) {
       failed.push(t);
@@ -282,24 +287,34 @@ async function poe1() {
 const P2 = GAMES.poe2;
 const POE2_BUDGET_MS = Number(process.env.POE2_BUDGET_MS ?? 4 * 60e3);
 
-/** A stash line's price in exalted. poe.ninja's PoE2 stash fields could not be seen before 1.0 (Standard
- *  returns no stash rows), so take whichever is there and say which. */
+/** What poe.ninja's PoE2 rates mean. core.primary is the currency its prices are in (divine whenever we looked,
+ *  but PoE1's is chaos and a fresh league could start on exalted); core.rates = how much of each other currency
+ *  one primary buys. Throws when the exalted or divine rate is missing. */
+export function poe2Rates(core) {
+  const p = core?.primary, r = { ...core?.rates, [p]: 1 };
+  const scale = r.exalted, rate = r.exalted / r.divine;   // exalted per primary, exalted per divine
+  if (!(scale > 0) || !(rate > 0) || !isFinite(rate)) throw new Error(`unexpected core: primary ${p}, rates ${JSON.stringify(core?.rates)}`);
+  return { rate, scale, chaosPerDiv: r.chaos / r.divine };
+}
+
+/** A stash line's price in exalted. Seen on an old league (Dec 2026): primaryValue, in the primary currency;
+ *  the others are a fallback. */
 let stashField = null;
-function stashExalted(l, rate, chaosPerDiv) {
+function stashExalted(l, rate, chaosPerDiv, scale) {
   const [f, v] = l.exaltedValue > 0 ? ["exaltedValue", l.exaltedValue] : l.divineValue > 0 ? ["divineValue", l.divineValue * rate]
-    : l.primaryValue > 0 ? ["primaryValue (as divines)", l.primaryValue * rate] : l.chaosValue > 0 ? ["chaosValue", l.chaosValue * rate / chaosPerDiv] : [null, 0];
+    : l.primaryValue > 0 ? ["primaryValue", l.primaryValue * scale] : l.chaosValue > 0 ? ["chaosValue", l.chaosValue * rate / chaosPerDiv] : [null, 0];
   if (f && !stashField) { stashField = f; console.log(`  PoE2 stash prices read from ${f}`); }
   return v;
 }
 
 async function poe2() {
   const started = new Date(), deadline = Date.now() + POE2_BUDGET_MS;
-  const dir = path.join(ROOT, P2.root);
+  const dir = path.resolve(ROOT, process.env.POE2_OUT || P2.root);   // POE2_OUT: test data goes elsewhere (scripts/poe2-testdata.mjs)
   const latestPath = path.join(dir, "latest.json");
   const prevLatest = await readJson(latestPath, null);
   const idx = await getJson(`${P2.api}/data/index-state`, 3);
   const over = process.env.POE2_LEAGUE;   // local testing only, e.g. POE2_LEAGUE=Standard
-  const lg = over ? (idx.economyLeagues || []).find(l => l.name === over) : pickLeague("poe2", idx);
+  const lg = over ? [...(idx.economyLeagues || []), ...(idx.oldEconomyLeagues || [])].find(l => l.name === over) : pickLeague("poe2", idx);
   if (!lg) {
     console.log("PoE2: no trade league on poe.ninja (between leagues): nothing fetched.");
     // mark the last league as over once, so the site can say so; no file changes on later runs
@@ -311,7 +326,7 @@ async function poe2() {
   const prev = prevLatest?.league === league ? prevLatest.cats || {} : {};
 
   const cats = {}, failed = [];
-  let rate = null, chaosPerDiv = null;
+  let rate = null, chaosPerDiv = null, scale = null;   // exalted per divine, chaos per divine, exalted per unit poe.ninja prices in
   const L = encodeURIComponent(league);
   for (const [kind, t] of [...P2.EX.map(t => ["exchange", t]), ...P2.ST.map(t => ["stash", t])]) {
     try {
@@ -319,13 +334,12 @@ async function poe2() {
       const url = kind === "exchange" ? `${P2.api}/economy/exchange/current/overview?league=${L}&type=${t}` : `${P2.api}/economy/stash/current/item/overview?league=${L}&type=${t}`;
       const j = await getJson(url, 3);
       if (t === "Currency") {
-        rate = j.core?.rates?.exalted; chaosPerDiv = j.core?.rates?.chaos;
-        if (j.core?.primary !== "divine" || !(rate > 0)) throw new Error(`unexpected core: primary ${j.core?.primary}, exalted rate ${rate}`);
+        ({ rate, scale, chaosPerDiv } = poe2Rates(j.core));
       }
       let list;
-      if (kind === "exchange") list = parseExchange(j, rate);
+      if (kind === "exchange") list = parseExchange(j, scale);
       else {
-        list = parseStash({ lines: (j.lines || []).map(l => ({ ...l, chaosValue: stashExalted(l, rate, chaosPerDiv) })) }, true);
+        list = parseStash({ lines: (j.lines || []).map(l => ({ ...l, chaosValue: stashExalted(l, rate, chaosPerDiv, scale) })) }, true);
       }
       if (list.length) cats[t] = list;
       console.log(`  ${t}: ${list.length}`);
@@ -337,9 +351,9 @@ async function poe2() {
     }
   }
   // the divine itself is exactly `rate`
-  const divLine = (cats.Currency || []).find(i => i.id === "divine");
-  if (!divLine) throw new Error("PoE2: no Divine Orb line; nothing written for PoE2.");
   const div = r4(rate);
+  let divLine = (cats.Currency || []).find(i => i.id === "divine");
+  if (!divLine) (cats.Currency ||= []).push(divLine = { id: "divine", n: "Divine Orb", v: 0 });   // the currency prices are in may have no line of its own
   divLine.p = div;
 
   await downloadIcons(cats, P2.CORE, deadline);

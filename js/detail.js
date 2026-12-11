@@ -168,7 +168,7 @@ function render() {
     vol = volSeries(cur.c, it);
     volLabel = isStash(cur.c) ? "Listings" : `Traded (${M().name})`;
     valFmt = v => cunit === "div" ? (v >= 10 ? num(v) : v.toPrecision(3)) + " div" : M().base(v);
-    head = `<div class="pt">${icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(G().LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
+    head = `<div class="pt">${icon(it, cur.c, cur.c === "DivinationCard" && it.i ? 84 : 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(G().LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
     stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? M().base(it.p) : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
       + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : M().base(it.v || 0)}</b>`)
       + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long")
