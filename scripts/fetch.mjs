@@ -6,8 +6,10 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bossItemNames, UNID } from "../js/bossdata.js";
+import { BOSSES_DATA2 } from "../js/bossdata2.js";
 import { WATCH } from "../js/investdata.js";
-import { GAMES, pickLeague } from "../js/games.js";
+import { WATCH2 } from "../js/investdata2.js";
+import { GAMES, BOSS2, pickLeague } from "../js/games.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const API = GAMES.poe1.api;
@@ -283,7 +285,8 @@ async function poe1() {
  * prices are in divines (primaryValue) and core.rates.exalted is exalted per divine, so p = primaryValue ×
  * rate and `div` = rate (exalted per divine, the same role chaos per divine plays for PoE1). Runs after PoE1
  * has written its files, inside its own time budget; any failure here leaves PoE1 untouched.
- * No extra.json, boss rows or trade-site lookups for PoE2 yet. */
+ * Uniques (BOSS2): only the rows the Bosses and Investments tabs name are kept, in latest.json "boss" and the
+ * hourly snapshots, as for PoE1. No extra.json or trade-site lookups for PoE2. */
 const P2 = GAMES.poe2;
 const POE2_BUDGET_MS = Number(process.env.POE2_BUDGET_MS ?? 4 * 60e3);
 
@@ -350,18 +353,40 @@ async function poe2() {
       if (prev[t]) cats[t] = prev[t];
     }
   }
+  // Bosses and Investments tabs: the uniques they name, one row per name (uncorrupted, then most listed).
+  // Last, so a slow run drops these before anything else; a failed category keeps its previous rows.
+  const boss = {}, prevBoss = prevLatest?.league === league ? prevLatest.boss || {} : {}, bossFailed = [];
+  const named = bossItemNames(BOSSES_DATA2);
+  for (const w of WATCH2) if (BOSS2.includes(w.live.split("|")[0])) named.add(w.n);
+  for (const t of BOSS2) {
+    try {
+      if (Date.now() > deadline) throw new Error("PoE2 time budget used up");
+      const j = await getJson(`${P2.api}/economy/stash/current/item/overview?league=${L}&type=${t}`, 2);
+      const r = j.core ? poe2Rates(j.core) : { rate, scale, chaosPerDiv }, best = new Map();
+      for (const l of j.lines || []) {
+        const p = stashExalted(l, r.rate, r.chaosPerDiv, r.scale), v = l.listingCount || 0;
+        if (!named.has(l.name) || !(p > 0)) continue;
+        const x = { id: l.detailsId || String(l.id), n: l.name, p: r4(p), v, s: ((l.sparkLine || l.sparkline)?.data || []).map(r1), icon: iconUrl(l.icon), cor: !!l.corrupted };
+        const old = best.get(l.name);
+        if (!old || (old.cor !== x.cor ? old.cor : x.v > old.v)) best.set(l.name, x);
+      }
+      if (best.size) boss[t] = [...best.values()].map(({ cor, ...x }) => x);
+      console.log(`  ${t}: ${best.size} of ${j.lines?.length ?? 0}`);
+    } catch (e) { bossFailed.push(t); console.warn(`  ${t}: FAILED (${e.message})`); if (prevBoss[t]) boss[t] = prevBoss[t]; }
+  }
   // the divine itself is exactly `rate`
   const div = r4(rate);
   let divLine = (cats.Currency || []).find(i => i.id === "divine");
   if (!divLine) (cats.Currency ||= []).push(divLine = { id: "divine", n: "Divine Orb", v: 0 });   // the currency prices are in may have no line of its own
   divLine.p = div;
 
-  await downloadIcons(cats, P2.CORE, deadline);
+  await downloadIcons({ ...cats, ...boss }, [...P2.CORE, ...BOSS2], deadline);
 
   const t = started.toISOString(), day = t.slice(0, 10), hour = t.slice(11, 13);
-  await writeJson(latestPath, { t, game: "poe2", unit: "ex", league, slug, div, failed, cats });
+  await writeJson(latestPath, { t, game: "poe2", unit: "ex", league, slug, div, failed, cats, boss });
   const snap = { t, game: "poe2", unit: "ex", league, div, p: {} };
   for (const c in cats) if (!failed.includes(c)) for (const x of cats[c]) snap.p[`${c}|${x.id}`] = [x.p, x.v];
+  for (const c in boss) if (!bossFailed.includes(c)) for (const x of boss[c]) snap.p[`${c}|${x.id}`] = [x.p, x.v];
   const histDir = path.join(dir, "history", slug);
   await writeJson(path.join(histDir, day, `${hour}.json`), snap);
   const indexPath = path.join(histDir, "index.json");

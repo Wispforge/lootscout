@@ -47,7 +47,7 @@ test("PoE2 config: exalted, own data root, thresholds follow the divine", () => 
   const g = GAMES.poe2;
   assert.equal(g.unit, "ex");
   assert.equal(g.root, "data/poe2/");
-  assert.deepEqual(g.tabs, ["farms", "prices", "flips"]);
+  assert.deepEqual(g.tabs, ["farms", "prices", "bossev", "flips", "invest"]);
   const a = g.th(100), b = g.th(400);
   assert.equal(b.liquid / a.liquid, 4);   // 4× the exalts per divine → 4× the exalted threshold
   for (const f of g.FARMS) for (const [c] of [...f.drops, ...(f.inputs || [])]) assert.ok(g.CORE.includes(c), `${f.name}: ${c} is not a PoE2 category`);

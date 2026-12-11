@@ -1,5 +1,6 @@
 // Bosses: entry cost and drop prices over the window (no profit per kill: drop rates aren't public).
 import { BOSSES_DATA, SOURCES, VISCERA_SRC, dropsOf } from "../bossdata.js";
+import { BOSSES_DATA2, SOURCES2 } from "../bossdata2.js";
 import { state } from "../state.js";
 import { adjusted, changes, clamp, isStash, liquid } from "../metrics.js";
 import { esc, pct, price, amt, icon, spark, itemRows } from "../ui.js";
@@ -12,6 +13,9 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 
 const opts = { sort: read("bosses.sort") || "gap", tier: read("bosses.tier") || "all" };
 const SORTS = { gap: "Loot vs entry (best first)", drops: "Loot price change", entry: "Entry price change", cost: "Entry cost", name: "Name" };
+const poe2 = () => state.game === "poe2";
+const bosses = () => poe2() ? BOSSES_DATA2 : BOSSES_DATA;
+const bossOf = id => bosses().find(x => x.id === id);
 const TIERS = { all: "All bosses", pinnacle: "Pinnacle", uber: "Uber", other: "Other" };
 
 /** Priced item by name: boss rows (uniques, gems, viscera) first, then farm categories. Never
@@ -50,7 +54,7 @@ function compute(b) {
   return { b, d, entry, cost, es, ech, drops, viscera, di, dch, gap, unpriced: drops.filter(r => !r.it).map(r => r.n) };
 }
 
-const srcLinks = keys => keys.map(k => SOURCES[k] ? `<a href="${esc(SOURCES[k].u)}" target="_blank" rel="noopener" title="${esc(SOURCES[k].t)}">${esc(SOURCES[k].t)}</a>` : esc(k)).join(" · ");
+const srcLinks = keys => keys.map(k => { const s = (poe2() ? SOURCES2 : SOURCES)[k]; return s ? `<a href="${esc(s.u)}" target="_blank" rel="noopener" title="${esc(s.t)}">${esc(s.t)}</a>` : esc(k); }).join(" · ");
 
 function gapText(r) {
   if (r.gap == null) return '<span class="mute">not enough history</span>';
@@ -83,13 +87,13 @@ const BOSS_TAB = {
   label: "Bosses",
   render() {
     const L = state.tl.labels;
-    const rows = BOSSES_DATA.filter(b => opts.tier === "all" || b.tier === opts.tier).map(compute);
+    const rows = bosses().filter(b => poe2() || opts.tier === "all" || b.tier === opts.tier).map(compute);
     const key = { gap: r => r.gap, drops: r => r.dch.long, entry: r => r.ech.long, cost: r => r.cost }[opts.sort];
     rows.sort(key ? (a, z) => (key(z) ?? -Infinity) - (key(a) ?? -Infinity) : (a, z) => a.b.name.localeCompare(z.b.name));
     const sel = (id, map, cur, label) => `<label><span>${label}</span><select id="${id}">${Object.entries(map).map(([k, v]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
     return `<div class="fmain"><div class="eyebrow">Bosses <span class="mute">loot vs entry, last ${L.long}</span></div>
   <p class="lead"><b>Loot vs entry</b> above 0% means the boss's drops got pricier than what it costs to enter, so running it pays better than it did ${L.long} ago. Prices only: drop rates are not public, so this is not profit per kill. Pick a boss for every entry item and drop.</p>
-  <div class="bctl controls">${sel("bsort", SORTS, opts.sort, "Sort by")}${sel("btier", TIERS, opts.tier, "Show")}</div>
+  <div class="bctl controls">${sel("bsort", SORTS, opts.sort, "Sort by")}${poe2() ? "" : sel("btier", TIERS, opts.tier, "Show")}</div>
   <div class="list bev"><div class="lhead"><span>Boss</span><span class="opt tdh">Top drops</span><span class="r">Entry cost</span><span class="r">Entry, last ${L.long}</span><span class="r">Loot, last ${L.long}</span><span class="r"${gl("entryvs")}>Loot vs entry</span></div>
   ${rows.map(r => {
       const b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
@@ -102,12 +106,12 @@ const BOSS_TAB = {
       <span class="r sp" data-l="Loot, last ${L.long}">${pct(r.dch.long)}${spark(r.di, b.name + " drop prices", 110, 26, r.dch.long)}</span>
       <span class="r gap" data-l="Loot vs entry">${gapText(r)}</span></div>`;
     }).join("")}</div>
-  <p class="small mute">Prices from poe.ninja: uniques at the unlinked, uncorrupted variant, except those sold unidentified (tagged <b>unid</b>: Forbidden Flame/Flesh and the unique jewels), priced from unidentified listings on the official trade site; gems at level 1, no quality; viscera at the median of their mod variants.</p></div>`;
+  <p class="small mute">${poe2() ? `Prices from poe.ninja: uniques at the uncorrupted, most listed version. Drop lists come from the game's own data (PoE2DB) as of 1.0's launch day. Atziri (fought in her temple, no ticket to buy) and Zarokh (the Trial of the Sekhemas, its ticket isn't priced) are left out.` : `Prices from poe.ninja: uniques at the unlinked, uncorrupted variant, except those sold unidentified (tagged <b>unid</b>: Forbidden Flame/Flesh and the unique jewels), priced from unidentified listings on the official trade site; gems at level 1, no quality; viscera at the median of their mod variants.`}</p></div>`;
   },
   mount(root) {
     const rerender = () => { root.innerHTML = this.render(); this.mount(root); };
     root.querySelector("#bsort").onchange = e => { opts.sort = e.target.value; store("bosses.sort", opts.sort); clearSorts(); rerender(); };
-    root.querySelector("#btier").onchange = e => { opts.tier = e.target.value; store("bosses.tier", opts.tier); rerender(); };
+    const bt = root.querySelector("#btier"); if (bt) bt.onchange = e => { opts.tier = e.target.value; store("bosses.tier", opts.tier); rerender(); };
     // a boss opens in the detail drawer, like a farm (js/detail.js registerPanel below)
     root.querySelectorAll(".bev [data-row]").forEach(el => el.addEventListener("click", ev => {
       openPanel("boss", el.dataset.row.slice(5));
@@ -117,10 +121,10 @@ const BOSS_TAB = {
 };
 
 registerPanel("boss", {
-  title: id => BOSSES_DATA.find(x => x.id === id)?.name || id,
-  exists: id => BOSSES_DATA.some(x => x.id === id),
+  title: id => bossOf(id)?.name || id,
+  exists: id => !!bossOf(id),
   render(id) {
-    const r = compute(BOSSES_DATA.find(x => x.id === id)), b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
+    const r = compute(bossOf(id)), b = r.b, top = r.drops.filter(x => x.it).sort((a, z) => z.it.p - a.it.p).slice(0, 3);
     return {
       head: `<div class="pt"><span class="stk">${top.map(t => icon(t.it, t.c, 34)).join("")}</span><div><h2 id="ptitle" class="fname">${esc(b.name)}</h2><p class="small mute"><span class="tier ${b.tier}">${b.tier}</span> · entry now ${r.cost != null ? price(r.cost) : "not priced"} · loot vs entry ${r.gap != null ? pct(r.gap) : "–"}</p></div></div>`,
       html: detail(r),

@@ -56,9 +56,13 @@ export const FARMS = [
 export const EX2 = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium"];
 export const ST2 = ["PrecursorTablets"];
 export const CORE2 = [...EX2, ...ST2];
-export const LABEL2 = { Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal bones", UncutGems: "Uncut gems", LineageSupportGems: "Lineage gems", Essences: "Essences", SoulCores: "Soul cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition", Delirium: "Liquid emotions", Breach: "Catalysts", Verisium: "Verisium", PrecursorTablets: "Precursor tablets" };
+export const LABEL2 = { Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal bones", UncutGems: "Uncut gems", LineageSupportGems: "Lineage gems", Essences: "Essences", SoulCores: "Soul cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition", Delirium: "Liquid emotions", Breach: "Catalysts", Verisium: "Verisium", PrecursorTablets: "Precursor tablets", UniqueWeapons: "Unique weapons", UniqueArmours: "Unique armours", UniqueAccessories: "Unique accessories", UniqueJewels: "Unique jewels", UniqueFlasks: "Unique flasks" };
+/** Fetched for the Bosses and Investments tabs only: just the rows they name are kept (latest.json "boss"). */
+export const BOSS2 = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueJewels", "UniqueFlasks"];
 /** Launch time per poe.ninja slug (GGG's league API does not list PoE2 leagues; see CLAUDE.md). */
-export const LEAGUE_START2 = {};
+export const LEAGUE_START2 = {
+  conquerorsofwraeclast: "2026-12-11T19:00:00Z",   // 1.0: launch time per GGG's FAQ as quoted by news sites; slug from poe.ninja
+};
 /* PoE2 drop lists, editorial (Dec 2026). Each farm is mostly one poe.ninja mechanic group, split by regex only
  * where a group mixes mechanics. Sources: poe.ninja's PoE2 economy groups (what it files under each mechanic),
  * poe2wiki "Tablet"/"List of tablets" (Breach, Delirium, Expedition, Ritual and Abyss tablets add that
@@ -89,7 +93,7 @@ export const FARMS2 = [
 export function pickLeague(game, idx) {
   const list = idx?.economyLeagues || [];
   if (game === "poe1") return list[0] || null;
-  return list.find(l => !l.hardcore && !l.isPrivate && !/^standard$/i.test(l.name) && !/\b(SSF|Solo Self-Found|Hardcore|HC)\b/i.test(l.name) && !/^HC /i.test(l.name)) || null;
+  return list.find(l => !l.hardcore && !l.isPrivate && !/^(standard|early access)$/i.test(l.name) && !/\b(SSF|Solo Self-Found|Hardcore|HC)\b/i.test(l.name) && !/^HC /i.test(l.name)) || null;
 }
 
 /** Everything per game. `th(div)` = liquidity and mover thresholds in base units (div = base per divine):
@@ -105,7 +109,7 @@ export const GAMES = {
   poe2: {
     id: "poe2", label: "PoE2", name: "Path of Exile 2", api: "https://poe.ninja/poe2/api", root: "data/poe2/", unit: "ex",
     EX: EX2, ST: ST2, CORE: CORE2, LABEL: LABEL2, LEAGUE_START: LEAGUE_START2, FARMS: FARMS2,
-    tabs: ["farms", "prices", "flips"],
+    tabs: ["farms", "prices", "bossev", "flips", "invest"],
     th: div => ({ liquid: 1.2 * div, listed: 10, market: .006 * div, moverP: .012 * div, moverV: 6 * div }),
   },
 };

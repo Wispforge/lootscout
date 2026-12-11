@@ -18,7 +18,7 @@ const TABS = [
   { id: "flips", label: "Flips", load: () => import("./tabs/flips.js") },
   { id: "invest", label: "Investments", load: () => import("./tabs/invest.js") },
 ];
-/** Tabs the current game has (js/games.js `tabs`): PoE2 has Farms and Prices only. */
+/** Tabs the current game has (js/games.js `tabs`): PoE2 may lack some. */
 const tabs = () => TABS.filter(t => G().tabs.includes(t.id));
 const curTab = () => tabs().find(t => t.id === state.tab) || tabs()[0];
 const loading = {};

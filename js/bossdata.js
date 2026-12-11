@@ -139,17 +139,17 @@ export const BOSSES_DATA = [
 ];
 
 /** Drop lists with sameAs resolved: {drops, extra, src}. */
-export function dropsOf(b) {
-  const s = b.sameAs ? BOSSES_DATA.find(x => x.id === b.sameAs) : b;
+export function dropsOf(b, all = BOSSES_DATA) {
+  const s = b.sameAs ? all.find(x => x.id === b.sameAs) : b;
   return { drops: s.drops || [], extra: s.extra || [], src: s.src || [] };
 }
 
 /** Every item name the tab may price, for scripts/fetch.mjs. */
-export function bossItemNames() {
+export function bossItemNames(all = BOSSES_DATA) {
   const s = new Set();
-  for (const b of BOSSES_DATA) {
+  for (const b of all) {
     for (const [n] of b.entry) s.add(n);
-    const d = dropsOf(b);
+    const d = dropsOf(b, all);
     for (const n of [...d.drops, ...d.extra]) s.add(n);
     if (b.viscera) s.add(b.viscera);
   }

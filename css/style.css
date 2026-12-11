@@ -509,11 +509,10 @@ body[data-tab="flips"] .winrow::before{content:"Current prices";font-size:12.5px
 /* ---- Investments tab (js/tabs/invest.js): no time window; league day instead ---- */
 body[data-tab="invest"] .wlbl,body[data-tab="invest"] .wseg,body[data-tab="invest"] .optbtn{display:none}
 body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";font-size:12.5px;color:var(--mute)}
-.ilay{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:24px;align-items:start}
 .igrp{margin:0 0 22px}
-.igrp h2,.ibox h2{font:600 21px/1.2 var(--display);margin:0 0 2px;color:var(--fg)}
+.igrp h2{font:600 21px/1.2 var(--display);margin:0 0 2px;color:var(--fg)}
 .igrp>p{color:var(--mute);font-size:13px;margin:0 0 10px}
-.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 84px 128px 92px 84px 64px 150px;gap:14px;padding:9px 16px}
+.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 84px 128px 92px 84px 64px 240px;gap:14px;padding:9px 16px}
 .ilist .lr{border-top:1px solid var(--line);cursor:pointer;position:relative;transition:background .12s}
 .ilist .lhead+.lr{border-top:0}
 .ilist .lr>*{min-width:0}
@@ -546,37 +545,13 @@ body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";fo
 .ilegend .l-hold{background:#ffffff14}
 .ilead{font:500 17px/1.4 var(--display);margin:0 0 10px}
 .idet .pstats{margin:4px 0 12px}
-.iside{position:sticky;top:76px}
-.ibox{border:1px solid var(--line2);border-radius:var(--r);background:linear-gradient(170deg,#18140f,#111114 55%);padding:16px 18px}
-.ibox h2{margin-bottom:10px}
-.iask{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:13px;color:var(--mute);margin-bottom:12px}
-.iask .chips{display:flex;gap:6px;flex-wrap:wrap}
-.money{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--gold2);border-radius:10px;background:#d4b06a10;padding:2px 10px;justify-self:start}
-.money input{width:6ch;background:none;border:0;font-weight:600;color:var(--gold);text-align:right;outline:none;padding:5px 0}
-.money:focus-within{box-shadow:0 0 0 2px #d4b06a55}
-.chip{border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--mute);min-height:32px}
-.chip[aria-pressed="true"]{color:#1a1309;background:linear-gradient(#ebd09a,#b8924f);border-color:transparent;font-weight:600}
-.chip:disabled{opacity:.4}
-.ibuy{margin:0;padding:0}
-.ibuy li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line);list-style:none;cursor:pointer;border-radius:6px}
-.ibuy li:hover,.ibuy li.sel{background:#ffffff07}
-.ibuy b{font-weight:600}
-.ibuy small{display:block;color:var(--mute);font-size:11.5px}
-.itot{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding-top:10px;border-top:1px solid var(--line2)}
-.iskip{font-size:12.5px;color:var(--mute);margin-top:10px}
-.iskip summary{cursor:pointer;color:var(--gold)}
-.iskip ul{margin:6px 0 0;padding-left:16px}
-.iskip li{margin:4px 0}
 .icredit{border-top:1px solid var(--line);padding-top:12px}
 .icredit a{color:var(--mute)}
 @media (max-width:1399px){.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 80px 124px 88px 80px 60px}.ilist .sp{display:none}}
-@media (max-width:1180px){.ilay{grid-template-columns:minmax(0,1fr)}.iside{position:static;order:-1}}
 @media (max-width:760px){
   .ilist .lr{grid-template-columns:minmax(0,1fr) 72px 72px;grid-template-areas:"n n n" "vs now usu";gap:8px;padding:10px 12px}
   .ilist .lr>.opt{display:none}
   .ilist .lr>.vs{grid-area:vs;align-self:end}.ilist .lr>.inow{grid-area:now}.ilist .lr>.iusu{grid-area:usu}
-  .iask{grid-template-columns:auto minmax(0,1fr)}
-  .ibox{padding:14px}
 }
 
 /* ---- suggestions popup and footer buttons (js/feedback.js) ---- */
