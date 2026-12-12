@@ -492,7 +492,9 @@ body[data-tab="flips"] .wlbl,body[data-tab="flips"] .wseg{display:none}
   #view .flipsec td.item{min-width:0}
   #view .flipsec td.item>span{display:flex}
   #view .flipsec td.item>span>span{min-width:0}
-  #view .flipsec td.item .lnk{display:block;max-width:100%;font-size:13px;overflow-wrap:anywhere}
+  #view .flipsec td.item .lnk{display:block;max-width:100%;font-size:13px}
+  #view .flipsec td.item{min-width:128px}
+  #view .flipsec .mpc{display:none}   /* profit already shows under the name */
   #view .flipsec td.item .tag{white-space:nowrap}
 }
 /* ---- Investments tab (js/tabs/invest.js): no time window; league day instead ---- */

@@ -109,12 +109,12 @@ function exceptionalSection({ rows }) {
       <td data-v="${r.hit.thin ? "" : r.hit.p}">${hitCell}<small class="mute">level ${r.M + 1}, 12.5% chance</small></td>
       <td class="opt" data-v="${r.miss}">${price(r.miss)}<small class="mute">average of the other outcomes</small></td>
       <td class="opt" data-v="${r.ev}">${price(r.ev)}</td>
-      <td data-v="${r.onTop}">${profitCell(r.onTop)}</td>
+      <td class="mpc" data-v="${r.onTop}">${profitCell(r.onTop)}</td>
       <td class="opt" data-v="${r.vaalP}">${profitCell(r.vaalP)}<small class="mute">from ${price(r.buy.p)}</small></td></tr>
       ${open ? `<tr class="fxrow"><td colspan="7">${gemDetail(r)}</td></tr>` : ""}`;
   }).join("");
   return `<section class="fsec" data-fs="exceptional">${head("Exceptional gem Vaal", `Enlighten, Empower, Enhance and other gems with a low level cap gain a level on 1 Vaal Orb in 8. "Vaal a bought gem": expected value of one Vaal Orb on a gem bought at max level, minus gem and orb. "Level from 1" buys it at level 1 instead.`)}
-    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th>Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th class="mpc">Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 
 function gemSection({ rows }) {
@@ -130,12 +130,12 @@ function gemSection({ rows }) {
       <td${dv(r.top)}>${pv(r.top)}<small class="mute">${r.q ? `${r.M}/20` : `level ${r.M}`}</small></td>
       <td class="opt"${dv(r.up)}>${pv(r.up)}</td>
       <td class="opt"${dv(r.q && r.q23)}>${r.q ? pv(r.q23) : '<span class="mute">n/a</span>'}</td>
-      <td data-v="${r.level}">${profitCell(r.level)}</td>
-      <td data-v="${r.vaalP}">${profitCell(r.vaalP)}<small class="mute">EV ${price(r.ev)}</small></td>
+      <td class="mpc" data-v="${r.level}">${profitCell(r.level)}</td>
+      <td class="mpc" data-v="${r.vaalP}">${profitCell(r.vaalP)}<small class="mute">EV ${price(r.ev)}</small></td>
       <td class="opt" data-v="${r.vol}">${cnt(r.vol)}</td></tr>
       ${open ? `<tr class="fxrow"><td colspan="8">${gemDetail(r)}</td></tr>` : ""}`;
   }).join("");
-  return `<div class="tbl"><table data-sort-id="flips-gems"><thead><tr><th>Gem</th><th class="opt">Buy</th><th>Sell (max level)</th><th class="opt">+1 level, corrupted</th><th class="opt">23% quality, corrupted</th><th>Level and sell</th><th>Level and Vaal</th><th class="opt">Finished gems listed</th></tr></thead><tbody>${body || `<tr><td colspan="8" class="mute">No profitable gems at this setting.</td></tr>`}</tbody></table></div>`;
+  return `<div class="tbl"><table data-sort-id="flips-gems"><thead><tr><th>Gem</th><th class="opt">Buy</th><th>Sell (max level)</th><th class="opt">+1 level, corrupted</th><th class="opt">23% quality, corrupted</th><th class="mpc">Level and sell</th><th class="mpc">Level and Vaal</th><th class="opt">Finished gems listed</th></tr></thead><tbody>${body || `<tr><td colspan="8" class="mute">No profitable gems at this setting.</td></tr>`}</tbody></table></div>`;
 }
 
 function gemDetail(r) {
@@ -195,12 +195,12 @@ function recipeTable(kind, title, note) {
       <td class="item" data-t="${esc(r.B.it.n.toLowerCase())}"><span>${icon(r.B.it, r.B.c, 28)}<span>${itemLink(r.B.c, r.B.it)}<small class="mute">from ${r.ins.map(x => `${x.k} × ${itemLink(x.c, x.it)}`).join(" + ")}</small><small class="mp">${profitCell(r.profit)}</small></span></span></td>
       <td data-v="${r.cost}">${price(r.cost)}<small class="mute">${r.ins.map(x => `${x.k} × ${price(x.it.p)}`).join(" + ")}</small></td>
       <td data-v="${r.B.it.p}">${price(r.B.it.p)}</td>
-      <td data-v="${r.profit}">${profitCell(r.profit)}</td>
+      <td class="mpc" data-v="${r.profit}">${profitCell(r.profit)}</td>
       <td data-v="${r.ret}"><b class="up">+${Math.round(r.ret * 100)}%</b></td>
       <td class="opt" data-v="${least(r.ins).it.v}">${vol(least(r.ins))}</td>
       <td class="opt" data-v="${r.B.it.v}">${vol(r.B)}</td></tr>`).join("");
   return `<section class="fsec" data-fs="${kind}">${head(title, note)}
-    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">${all.length ? "Nothing profitable right now." : "No prices for these yet."}</td></tr>`}</tbody></table></div></section>`;
+    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th class="mpc">Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">${all.length ? "Nothing profitable right now." : "No prices for these yet."}</td></tr>`}</tbody></table></div></section>`;
 }
 
 function recipeSection() {
