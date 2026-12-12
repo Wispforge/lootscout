@@ -12,6 +12,7 @@ export const WINDOWS = [
 const SPARK_REACH = 168;   // poe.ninja's sparkline: 7 daily points
 const MAX_POINTS = 48;     // grid resolution cap → at most ~50 snapshot downloads per window
 const H = 36e5;
+const median = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 
 /** 6 → "6h", 72 → "3d", 80 → "80h", 200 → "8.3d" */
 export const fmtH = h => h < 48 ? h + "h" : h % 24 === 0 ? h / 24 + "d" : h < 96 ? h + "h" : +(h / 24).toFixed(1) + "d";
@@ -139,6 +140,9 @@ export function priceSeries(c, it, tl = state.tl) {
   if (first >= 0 && real >= Math.min(3, n) && first <= Math.floor(n / 4)) {
     s = raw.slice(); let last = s[first];
     for (let i = 0; i < n; i++) { if (s[i] > 0) last = s[i]; else s[i] = last; }
+    // a past point over 4× off the median of its neighbours (±2) is a bad pull: use that median (the latest price stays)
+    const t = s.slice();
+    for (let i = 0; i < n - 1; i++) { const m = median(t.slice(Math.max(0, i - 2), i + 3)); if (t[i] > 4 * m || t[i] < m / 4) s[i] = m; }
   }
   tl.cache.set(key, s);
   return s;

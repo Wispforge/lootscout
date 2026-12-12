@@ -7,7 +7,8 @@ import { find, changes, market } from "./metrics.js";
 import { WINDOWS, buildTimeline, priceSeries, longH } from "./timeline.js";
 import { $, esc, pct, num, ago, initTooltips } from "./ui.js";
 import { initSort, clearSorts } from "./sort.js";
-import { initGlossary, renderGuide, toggleGuide, gl } from "./glossary.js";
+import { initGlossary } from "./glossary.js";
+import { initCards } from "./divcard.js";
 import { initFeedback } from "./feedback.js";
 import { LOCAL } from "./site.js";
 import { openItem, openFarm, closeDetail, refreshDetail, setDock } from "./detail.js";
@@ -35,16 +36,12 @@ function renderStats() {
   $("stats").innerHTML = `<span class="pill"><span class="plbl">League</span> <b>${esc(snap.league)}</b></span><span class="pill">1 Divine <b>${M().base(snap.div)}</b></span>`;
   $("agetxt").textContent = ago(snap.t);
   $("age").classList.toggle("warn", age > 3);
-  $("mfacts").innerHTML = `<span class="olbl">Market, last ${L.long}</span>`
-    + `<span${gl("divine")} tabindex="0">Divine Orb in ${M().name}</span> <span>${L.short} ${pct(dch.short)} · ${L.long} ${pct(dch.long)}</span>`
-    + `<span${gl("market")} tabindex="0">Typical item in ${M().name}</span> <span>${L.long} ${pct(1 / market()[0] - 1)}</span>`;
 }
 
 function render(animate) {
   if (!state.snap || !state.tl) return;
   heading();
   renderStats();
-  if (!$("guide").hidden) renderGuide();
   const tab = curTab();
   if (!tab.mod) { tabMod(tab).then(() => { if (curTab() === tab) render(animate); }, () => {}); return; }
   const root = $("view");
@@ -69,7 +66,8 @@ function renderTabs() {
 /** "Sort by" names the three horizons of the current window, e.g. 3h / 10h / 24h. */
 function sortOptions() {
   const L = state.tl.labels;
-  $("sort").innerHTML = `<option value="long">Change, last ${L.long} (whole range)</option><option value="mid">Change, last ${L.mid}</option><option value="short">Change, last ${L.short}</option><option value="score">Trend (last ${L.short} and ${L.mid})</option>`;
+  $("sort").innerHTML = `<option value="long">Change, last ${L.long} (whole range)</option><option value="mid">Change, last ${L.mid}</option><option value="short">Change, last ${L.short}</option>`;
+  if (state.sort === "score") state.sort = "long";
   $("sort").value = state.sort;
 }
 
@@ -94,13 +92,6 @@ function updatedLine() {
   }
 }
 
-function coverageLine() {
-  const n = state.tl.note, el = $("coverage");
-  el.className = "coverage small" + (n.warn ? " warn" : "");
-  el.innerHTML = `<i aria-hidden="true">${n.warn ? "◆" : "◇"}</i> ${esc(n.text)}`;
-  el.hidden = false;
-}
-
 /** Rebuild the window grid (downloads only the hourly snapshots it needs), then redraw. */
 let buildId = 0;
 async function rebuild() {
@@ -112,7 +103,6 @@ async function rebuild() {
     if (id !== buildId) return;
     state.tl = tl;
     sortOptions();
-    coverageLine();
     render();
     refreshDetail();
     updatedLine();
@@ -170,7 +160,6 @@ function setGame(g) {
   heading();
   $("stats").innerHTML = '<span class="pill skel" style="width:110px"></span><span class="pill skel" style="width:96px"></span>';
   $("agetxt").textContent = "…";
-  $("coverage").hidden = true;
   status("Loading prices…");
   $("view").innerHTML = '<p class="mute">Loading prices…</p>';
   tabMod(curTab()).catch(() => {});
@@ -234,15 +223,13 @@ addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("opts").hidden
 // Local testing only: ?game=poe2&test=launch reads made-up PoE2 prices (scripts/poe2-testdata.mjs) instead of data/poe2/.
 { const t = new URLSearchParams(location.search).get("test"); if (LOCAL && /^\w+$/.test(t || "")) GAMES.poe2.root = `.cache/poe2-test/${t}/`; }
 initTooltips();
+initCards();
 initGlossary();
 initSort();
 initFeedback();
-// "How to read this" (the ? button): closed unless the visitor left it open.
-$("guidebtn").onclick = () => toggleGuide($("guide").hidden);
 $("optbtn").onclick = () => toggleOpts($("opts").hidden);
-if (read("guide") === "1") { $("guide").hidden = false; $("guidebtn").setAttribute("aria-expanded", "true"); $("guidebtn").classList.add("on"); renderGuide(); }
 { const q = new URLSearchParams(location.search).get("game"), g = GAMES[q] ? q : GAMES[read("game")] ? read("game") : "poe1"; state.game = g; if (GAMES[q]) store("game", g); syncUrl(); gameButtons(); }
-{ let t = read("tab"); if (t === "movers" || t === "items") { const old = t; tabMod(TABS[1]).then(p => p.open(old), () => {}); t = "prices"; } if (TABS.some(x => x.id === t)) state.tab = t; }
+{ let t = read("tab"); if (t === "movers" || t === "items") t = "prices"; if (TABS.some(x => x.id === t)) state.tab = t; }
 tabMod(curTab()).catch(() => {});   // start loading the open tab alongside the prices
 try { const w = JSON.parse(read("window")); if (WINDOWS.some(x => x.k === w?.k)) state.window = { k: w.k, custom: Number(w.custom) || 36 }; } catch {}
 renderTabs();

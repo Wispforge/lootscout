@@ -45,18 +45,14 @@
         <span class="pill age" id="age" data-tip="New prices land about every hour"><span class="rlbl">Updated</span> <b id="agetxt">…</b></span>
       </div>
       <button type="button" class="optbtn" id="optbtn" aria-expanded="false" aria-controls="opts">Options <span aria-hidden="true">▾</span></button>
-      <button type="button" class="qbtn" id="guidebtn" aria-expanded="false" aria-controls="guide" aria-label="How to read this" data-tip="How to read this page">?</button>
     </div>
     <section class="opts" id="opts" aria-label="Options" hidden>
-      <label><span data-gl="momentum">Rank farms by</span><select id="sort"><option value="score">Trend</option></select></label>
+      <label><span>Rank farms by</span><select id="sort"><option value="long">Change</option></select></label>
       <label><span>Compare with earlier prices</span><select id="since"><option value="">Off</option></select></label>
       <label><span>Other time range</span><select id="window"><option>24 hours</option></select></label>
       <div class="custom" id="custom" hidden><label><span>Last</span><input id="cnum" type="number" min="1" max="2160" step="1" inputmode="numeric" aria-label="Custom window length"></label><label><span>&nbsp;</span><select id="cunit" aria-label="Custom window unit"><option value="h">hours</option><option value="d">days</option></select></label></div>
-      <div class="ofacts" id="mfacts"></div>
-      <p id="coverage" class="coverage small" hidden></p>
     </section>
   </div>
-  <section id="guide" class="guide" aria-label="How to read this" hidden></section>
   <section id="view" aria-live="polite">
     <div class="eyebrow">Best farms right now</div>
     <div class="top3"><div class="hc skel" style="height:300px"></div><div class="hc skel"></div><div class="hc skel"></div></div>
@@ -72,7 +68,7 @@
     <a class="optbtn" id="kofi" target="_blank" rel="noopener" hidden><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 14S1.5 10 1.5 5.6A3.4 3.4 0 0 1 8 4.2a3.4 3.4 0 0 1 6.5 1.4C14.5 10 8 14 8 14z"/></svg>Help keep LootScout running</a>
   </div>
   <p class="human"><b>LootScout</b> is a side project by Wispforge.</p>
-  <p class="human"><b>What's new</b> · 11 Dec: Bosses and Investments for Path of Exile 2 · 11 Dec: Flips for Path of Exile 2 · 11 Dec: real art on divination cards · 11 Dec: suggestions box, and a "Something wrong?" link on every item and farm · 9 Dec: Path of Exile 2 (switch at the top: Farms and Prices) · 9 Dec: first visit downloads about half as much · 8 Dec: Investments tab · 5 Dec: renamed to LootScout</p>
+  <p class="human"><b>What's new</b> · 12 Dec: full divination cards, less text everywhere</p>
   <p>Price data from <a href="https://poe.ninja" rel="noopener">poe.ninja</a>, pulled hourly. Past-league prices (Investments): <a href="https://poe.ninja/poe1/data" rel="noopener">poe.ninja data dumps</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>. This site is not affiliated with or endorsed by Grinding Gear Games. Item art © Grinding Gear Games.</p>
 </footer>
 <div id="tip" class="tip" role="tooltip" hidden></div>

@@ -34,8 +34,10 @@ export function adjusted(c, it, unit = state.unit, tl = state.tl) {
   const ds = divSeries(tl);
   return ds ? s.map((v, i) => v / ds[i]) : s;
 }
-/** short / mid / long = change since state.tl.iS / iM / the window start, clamped. */
-export const changes = (s, tl = state.tl) => ({ short: clamp(s[tl.L] / s[tl.iS] - 1), mid: clamp(s[tl.L] / s[tl.iM] - 1), long: clamp(s[tl.L] / s[0] - 1) });
+/** short / mid / long = change since state.tl.iS / iM / the window start. */
+export const changes = (s, tl = state.tl) => ({ short: s[tl.L] / s[tl.iS] - 1, mid: s[tl.L] / s[tl.iM] - 1, long: s[tl.L] / s[0] - 1 });
+/** The same, capped: what a drop adds to its farm, so one price spike can't carry the whole farm. */
+const capped = (s, tl) => { const c = changes(s, tl); for (const k in c) c[k] = clamp(c[k]); return c; };
 
 /** Supply: change in listing count from the oldest pull in the window with a count to now.
  *  Stash categories only (the currency exchange publishes no listing counts). {ch, span, base, tight} or null.
@@ -80,9 +82,9 @@ export function basket(farm, unit = state.unit, tl = state.tl) {
   // no single item above 40% of a basket with three or more items
   if (used.length > 2) { const cap = total * .4; used.forEach(x => x.w = Math.min(x.w, cap)); total = used.reduce((a, x) => a + x.w, 0); }
   // drop-value index, window start = 1: weighted mean of each drop's price ÷ its price at the start,
-  // clamped like changes(), so idx[L] = 1 + long exactly
+  // capped like each drop's change, so idx[L] = 1 + long exactly
   const idx = tl.pts.map((_, i) => 1 + used.reduce((a, x) => a + x.w * clamp(x.s[i] / x.s[0] - 1), 0) / total);
-  used.forEach(x => x.ch = changes(x.s, tl));
+  used.forEach(x => x.ch = capped(x.s, tl));
   const avg = k => used.reduce((a, x) => a + x.w * x.ch[k], 0) / total;
   const r = { items, used, idx, short: avg("short"), mid: avg("mid"), long: avg("long") };
   r.score = r.short * .5 + r.mid * .5;

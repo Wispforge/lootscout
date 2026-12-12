@@ -2,9 +2,8 @@
 import { state, M } from "../state.js";
 import { RECIPES2 } from "../recipes.js";
 import { loadExtra } from "../data.js";
-import { esc, price, icon, ago, itemLink } from "../ui.js";
-import { liquid, TH } from "../metrics.js";
-import { gl } from "../glossary.js";
+import { esc, price, icon, itemLink } from "../ui.js";
+import { liquid } from "../metrics.js";
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -37,9 +36,10 @@ const cur = id => (state.snap.cats.Currency || []).find(x => x.id === id)?.p;
 /** Listing / unit counts: whole numbers (num() gives decimals under 10). */
 const cnt = v => Math.round(v).toLocaleString("en-US");
 const match = n => !opts.q || n.toLowerCase().includes(opts.q.toLowerCase());
+/** Section heading with its explanation behind an "i". */
+const head = (title, tip) => `<h3 class="fh">${title}<button type="button" class="ibtn" aria-label="About ${title}" data-tip="${esc(tip)}">i</button></h3>`;
 const signed = c => (c >= 0 ? "+" : "−") + price(Math.abs(c));
 const profitCell = c => c == null ? '<span class="mute">–</span>' : `<b class="${c > 0 ? "up" : c < 0 ? "down" : "flat"}"><i aria-hidden="true" class="ar">${c > 0 ? "▲" : c < 0 ? "▼" : "◆"}</i>${signed(c)}</b>`;
-const hiddenNote = (n, what = "rows") => n ? `<p class="small mute">${n} ${what} hidden: fewer than ${opts.min} listings (the "Min listings" setting), too few to buy or sell reliably.</p>` : "";
 
 function gemRows() {
   const min = opts.min, gcp = cur("gcp") ?? 1, vaalOrb = cur("vaal") ?? 1, V = FLIP_VAAL;
@@ -113,16 +113,15 @@ function exceptionalSection({ rows }) {
       <td class="opt" data-v="${r.vaalP}">${profitCell(r.vaalP)}<small class="mute">from ${price(r.buy.p)}</small></td></tr>
       ${open ? `<tr class="fxrow"><td colspan="7">${gemDetail(r)}</td></tr>` : ""}`;
   }).join("");
-  return `<section class="fsec" data-fs="exceptional"><h3 class="fh">Exceptional gem Vaal <span class="mute">a 12.5% shot at one more level</span></h3>
-    <p class="lead">Enlighten, Empower and Enhance (and their Awakened versions, plus any other gem with a low level cap) gain a level on 1 Vaal Orb in 8, and a level above the normal maximum sells for many times the gem. <b>Vaal a bought gem</b> is the expected value of one Vaal Orb (${price(cur("vaal") ?? 0)}) on a gem bought at max level, minus the gem and the orb; <b>Level from 1</b> buys it at level 1 instead. A miss leaves a corrupted gem, valued at its own price. Every gem with ${opts.min}+ listings is shown, profitable or not.</p>
-    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th${gl("asking")}>Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+  return `<section class="fsec" data-fs="exceptional">${head("Exceptional gem Vaal", `Enlighten, Empower, Enhance and other gems with a low level cap gain a level on 1 Vaal Orb in 8. "Vaal a bought gem": expected value of one Vaal Orb on a gem bought at max level, minus gem and orb. "Level from 1" buys it at level 1 instead.`)}
+    <div class="tbl"><table data-sort-id="flips-exceptional"><thead><tr><th>Gem</th><th>Buy at max level</th><th>Hit: +1 level</th><th class="opt">Miss, average</th><th class="opt">Expected value</th><th>Vaal a bought gem</th><th class="opt">Level from 1, then Vaal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
 }
 
-function gemSection({ rows, hidden }) {
+function gemSection({ rows }) {
   const list = rows.filter(r => r.profit > 0).sort((a, z) => z.profit - a.profit);
   const vaalOrb = cur("vaal"), gcp = cur("gcp");
   const dv = x => ` data-v="${x ? x.p : ""}"`;
-  const pv = x => x ? `${price(x.p)}<small class="${x.v >= opts.min ? "mute" : "warn"}">${cnt(x.v)} listed${x.v < opts.min ? ", thin" : ""}</small>` : '<span class="mute">–</span>';
+  const pv = x => x ? `${price(x.p)}<small class="mute">${cnt(x.v)} listed</small>` : '<span class="mute">–</span>';
   const body = list.map(r => {
     const open = openRows.has(r.id);
     const name = `<span class="c-gem">${esc(r.n)}</span>${r.kind ? `<span class="tag">${r.kind}</span>` : ""}`;
@@ -136,15 +135,12 @@ function gemSection({ rows, hidden }) {
       <td class="opt" data-v="${r.vol}">${cnt(r.vol)}</td></tr>
       ${open ? `<tr class="fxrow"><td colspan="8">${gemDetail(r)}</td></tr>` : ""}`;
   }).join("");
-  return `<p class="lead">Buy a gem at level 1 with no quality, level it, then sell it at 20/20 or Vaal it first. Level 1 cost includes 20 Gemcutter's Prisms (${price(gcp ?? 0)} each) unless a 1/20 gem is cheaper; Awakened and Exceptional gems (Enlighten, Empower, Enhance) top out at their own max level and skip quality. <b>Level and Vaal</b> is the expected value of one Vaal Orb (${price(vaalOrb ?? 0)}) on the finished gem, minus the buy price. Open a gem for the odds. Levelling time is not counted.</p>
-    <div class="tbl"><table data-sort-id="flips-gems"><thead><tr><th>Gem</th><th class="opt">Buy</th><th>Sell (max level)</th><th class="opt">+1 level, corrupted</th><th class="opt">23% quality, corrupted</th><th${gl("asking")}>Level and sell</th><th${gl("asking")}>Level and Vaal</th><th class="opt">Finished gems listed</th></tr></thead><tbody>${body || `<tr><td colspan="8" class="mute">No profitable gems at this setting.</td></tr>`}</tbody></table></div>
-    <p class="small mute">${list.length} gems with a profit, ranked by profit per gem (${ROUTES[opts.route].toLowerCase()}). Click any column to sort by it.</p>${hiddenNote(hidden, "gems")}`;
+  return `<div class="tbl"><table data-sort-id="flips-gems"><thead><tr><th>Gem</th><th class="opt">Buy</th><th>Sell (max level)</th><th class="opt">+1 level, corrupted</th><th class="opt">23% quality, corrupted</th><th>Level and sell</th><th>Level and Vaal</th><th class="opt">Finished gems listed</th></tr></thead><tbody>${body || `<tr><td colspan="8" class="mute">No profitable gems at this setting.</td></tr>`}</tbody></table></div>`;
 }
 
 function gemDetail(r) {
   const rows = r.out.map(([lab, w, o]) => `<tr><td>${esc(lab)}</td><td>${Math.round(w * 1000) / 10}%</td><td>${price(o.p)}</td><td class="mute">${o.est ? "valued as " + esc(o.k) : esc(o.k)}${o.thin ? ` <span class="warn">(thin or not listed, valued as ${esc(o.fb)})</span>` : o.v && !o.est ? ` · ${cnt(o.v)} listed` : ""}</td></tr>`).join("");
-  return `<div class="flipx"><p class="small">Vaal Orb on a ${r.q ? `${r.M}/20` : `level ${r.M}`} ${esc(r.n)}: expected value <b>${price(r.ev)}</b>, versus ${price(r.top.p)} selling it uncorrupted (${profitCell(r.ev - r.vaalOrb - r.top.p)} per Vaal Orb used). Outcomes poe.ninja does not price (level ${r.M - 1}${r.q ? ", quality below 20 or at 21–22%" : ", quality changes"}) are valued at the nearest lower variant that has a price.</p>
-    <div class="tbl"><table><thead><tr><th>Outcome</th><th>Chance</th><th>Worth</th><th>Priced as</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `<div class="flipx"><div class="tbl"><table><thead><tr><th>Outcome</th><th>Chance</th><th>Worth</th><th>Priced as</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 /* ---------------- recipes: combine pieces, essence and oil upgrades (latest.json, no extra.json) ---------------- */
@@ -191,32 +187,30 @@ function recipeRow(inputs, out) {
   return { ins, B, cost, profit, ret: profit / cost, thin: [...ins, B].some(x => !liquid(x.it, x.c)) };
 }
 
-function recipeTable(kind, title, sub, note) {
-  const all = recipeRows(kind), list = all.filter(r => r.profit > 0).sort((a, z) => (poe2() ? a.thin - z.thin : 0) || z.ret - a.ret);   // PoE2: the ones you can actually fill come first
-  const vol = (x) => `${cnt(x.it.v)}${M().sym} traded`, floor = M().base(Math.round(TH().liquid));
+function recipeTable(kind, title, note) {
+  const all = recipeRows(kind), list = all.filter(r => r.profit > 0 && !r.thin).sort((a, z) => z.ret - a.ret);   // only recipes whose pieces and result both trade
+  const vol = (x) => `${cnt(x.it.v)}${M().sym} traded`;
   const least = xs => xs.reduce((a, b) => b.it.v < a.it.v ? b : a);   // the input that is hardest to buy
   const body = list.map(r => `<tr>
-      <td class="item" data-t="${esc(r.B.it.n.toLowerCase())}"><span>${icon(r.B.it, r.B.c, 28)}<span>${itemLink(r.B.c, r.B.it)}${r.thin ? ' <span class="thin" tabindex="0" data-tip="Input or output trades under ${floor} a day: hard to buy or sell in bulk.">rarely traded</span>' : ""}<small class="mute">from ${r.ins.map(x => `${x.k} × ${itemLink(x.c, x.it)}`).join(" + ")}</small><small class="mp">${profitCell(r.profit)}</small></span></span></td>
+      <td class="item" data-t="${esc(r.B.it.n.toLowerCase())}"><span>${icon(r.B.it, r.B.c, 28)}<span>${itemLink(r.B.c, r.B.it)}<small class="mute">from ${r.ins.map(x => `${x.k} × ${itemLink(x.c, x.it)}`).join(" + ")}</small><small class="mp">${profitCell(r.profit)}</small></span></span></td>
       <td data-v="${r.cost}">${price(r.cost)}<small class="mute">${r.ins.map(x => `${x.k} × ${price(x.it.p)}`).join(" + ")}</small></td>
       <td data-v="${r.B.it.p}">${price(r.B.it.p)}</td>
       <td data-v="${r.profit}">${profitCell(r.profit)}</td>
       <td data-v="${r.ret}"><b class="up">+${Math.round(r.ret * 100)}%</b></td>
       <td class="opt" data-v="${least(r.ins).it.v}">${vol(least(r.ins))}</td>
       <td class="opt" data-v="${r.B.it.v}">${vol(r.B)}</td></tr>`).join("");
-  const losers = all.length - list.length;
-  return `<section class="fsec" data-fs="${kind}"><h3 class="fh">${title} <span class="mute">${sub}</span></h3><p class="lead">${note}</p>
-    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th${poe2() ? "" : gl("asking")}>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">${all.length ? "Nothing profitable right now." : "No prices for these yet."}</td></tr>`}</tbody></table></div>
-    <p class="small mute">${list.length} profitable, ranked by return${losers ? `; ${losers} more lose money and are hidden` : ""}. "Traded" is ${M().name} traded on the currency exchange per day.</p></section>`;
+  return `<section class="fsec" data-fs="${kind}">${head(title, note)}
+    <div class="tbl"><table data-sort-id="flips-${kind}"><thead><tr><th>Makes</th><th>Cost</th><th>Sells for</th><th>Profit per craft</th><th>Return</th><th class="opt">Input traded</th><th class="opt">Output traded</th></tr></thead><tbody>${body || `<tr><td colspan="7" class="mute">${all.length ? "Nothing profitable right now." : "No prices for these yet."}</td></tr>`}</tbody></table></div></section>`;
 }
 
 function recipeSection() {
-  if (poe2()) return recipeTable("rune", "Runes", "3 → 1 of the next tier", "Three of the same rune make one of the next tier at the Forgemaster's Bench (called the Reforging Bench before 1.0): Lesser → normal → Greater. It stops there: Greater runes don't become Perfect.")
-    + recipeTable("essence", "Essences", "3 → 1 of the next tier", "Three of the same essence make one of the next tier at the same bench: Lesser → normal → Greater. Perfect essences can't be made this way.")
-    + recipeTable("emotion", "Liquid emotions", "3 → 1 of the next", "Three of the same emotion make one of the next, in this order: Ire → Guilt → Greed → Paranoia → Envy → Disgust → Despair → Fear → Suffering → Isolation.")
-    + recipeTable("combine", "Combine pieces", "buy the pieces, sell the whole", "300 Simulacrum splinters make a Simulacrum, 10 shards make an orb, and an Origin Spark and an Origin Cradle combine into an Origin Core at the Tower of Origins.");
-  return recipeTable("combine", "Combine pieces", "buy splinters or shards, sell the whole", "Splinters and shards combine by stacking them in your inventory: 100 Timeless splinters make an emblem, 300 Simulacrum splinters a Simulacrum, 10 Crescent splinters a Maven's Writ, 20 shards an orb.")
-    + recipeTable("essence", "Essence upgrades", "3 → 1 of the next tier", "Sell 3 essences of the same kind and tier to any vendor for 1 of the next tier.")
-    + recipeTable("oil", "Oil upgrades", "3 → 1 at Cassia", "Cassia combines 3 oils of one colour into 1 of the next (Clear → Sepia → … → Silver → Golden). Check in game where her upgrade is offered this league.");
+  if (poe2()) return recipeTable("rune", "Runes", "Three of the same rune make one of the next tier at the Forgemaster's Bench (called the Reforging Bench before 1.0): Lesser → normal → Greater. It stops there: Greater runes don't become Perfect.")
+    + recipeTable("essence", "Essences", "Three of the same essence make one of the next tier at the same bench: Lesser → normal → Greater. Perfect essences can't be made this way.")
+    + recipeTable("emotion", "Liquid emotions", "Three of the same emotion make one of the next, in this order: Ire → Guilt → Greed → Paranoia → Envy → Disgust → Despair → Fear → Suffering → Isolation.")
+    + recipeTable("combine", "Combine pieces", "300 Simulacrum splinters make a Simulacrum, 10 shards make an orb, and an Origin Spark and an Origin Cradle combine into an Origin Core at the Tower of Origins.");
+  return recipeTable("combine", "Combine pieces", "Splinters and shards combine by stacking them in your inventory: 100 Timeless splinters make an emblem, 300 Simulacrum splinters a Simulacrum, 10 Crescent splinters a Maven's Writ, 20 shards an orb.")
+    + recipeTable("essence", "Essence upgrades", "Sell 3 essences of the same kind and tier to any vendor for 1 of the next tier.")
+    + recipeTable("oil", "Oil upgrades", "Cassia combines 3 oils of one colour into 1 of the next (Clear → Sepia → … → Silver → Golden). Check in game where her upgrade is offered this league.");
 }
 
 /* ---------------- tab ---------------- */
@@ -227,7 +221,7 @@ function section() {
   if (extraErr) return `<section class="fsec" data-fs="gems exceptional"><p class="note">Could not load gem prices (data/extra.json): ${esc(extraErr)}</p></section>`;
   if (!extra) return `<section class="fsec" data-fs="gems exceptional"><p class="small mute">Loading gem prices (a few MB)…</p></section>`;
   const data = gemRows();
-  return exceptionalSection(data) + `<section class="fsec" data-fs="gems"><h3 class="fh">Gem levelling <span class="mute">level, then sell or Vaal</span></h3>` + gemSection(data) + "</section>";
+  return exceptionalSection(data) + `<section class="fsec" data-fs="gems">${head("Gem levelling", `Buy at level 1, level it, then sell at 20/20 or Vaal it first. The cost includes 20 Gemcutter's Prisms unless a 1/20 gem is cheaper. "Level and Vaal" is the expected value of one Vaal Orb. Levelling time is not counted.`)}` + gemSection(data) + "</section>";
 }
 
 function startLoad() {
@@ -255,15 +249,12 @@ export default {
   render() {
     startLoad();
     const two = poe2();
-    return `<div class="eyebrow">Flips <span class="mute">${two ? "buy cheap items, combine them, sell the result" : "recipes and gems"}</span></div>
-      <div class="seg fshow" role="group" aria-label="Show">${Object.entries(SHOW()).map(([k, v]) => `<button type="button" data-show="${k}" aria-pressed="${k === shown()}">${esc(v)}</button>`).join("")}</div>
+    return `<div class="seg fshow" role="group" aria-label="Show">${Object.entries(SHOW()).map(([k, v]) => `<button type="button" data-show="${k}" aria-pressed="${k === shown()}">${esc(v)}</button>`).join("")}</div>
       <div class="bctl controls">
         ${two ? "" : `<span class="gemopt">${sel("froute", ROUTES, opts.route, "Profit from")}</span>
         <span class="gemopt">${sel("fmin", Object.fromEntries(MINS.map(m => [m, m + "+ listings"])), opts.min, "Min listings")}</span>`}
         <label><span>Search</span><input id="fq" type="search" placeholder="${two ? "Item name" : "Item or gem name"}" value="${esc(opts.q)}" autocomplete="off"></label>
-      </div><div id="frec" class="flipsec">${recipeSection()}</div>${two ? `
-      <p class="small mute">Prices are averages from the in-game currency exchange. A bulk order moves the price against you, and every order costs gold, which isn't counted: treat each profit as a ceiling. The time range does not apply here.</p>` : `<div id="flist" class="flipsec">${section()}</div>
-      <p class="small mute">Prices are poe.ninja asking prices${extra ? `, pulled ${ago(extra.t)}` : ""}: real sales land lower, so treat each profit as a ceiling. Gems whose level 1 or finished version has fewer than ${opts.min} listings are hidden (the "Min listings" setting; poe.ninja itself leaves out anything under 3). Prices only, no trend: the time range does not apply here.</p>`}`;
+      </div><div id="frec" class="flipsec">${recipeSection()}</div>${two ? "" : `<div id="flist" class="flipsec">${section()}</div>`}`;
   },
   mount(root) {
     rootEl = root;

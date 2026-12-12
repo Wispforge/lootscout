@@ -70,7 +70,6 @@ main{margin:0 auto;padding:14px max(var(--gut),env(safe-area-inset-right)) 40px 
 .ofacts>span:nth-child(odd):not(.olbl){color:var(--mute)}
 .ofacts>span:nth-child(even){color:var(--fg)}
 .ofacts:empty{display:none}
-.why{font-size:12.5px;line-height:1.4;color:#cfc8bb;margin:0}
 select,input[type=search]{background:var(--card);border:1px solid var(--line2);border-radius:9px;padding:7px 30px 7px 11px;max-width:100%;min-height:36px}
 select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
 select:hover,input[type=search]:hover{border-color:var(--gold2)}
@@ -91,8 +90,6 @@ input[type=search]{padding-right:11px;min-width:min(260px,100%)}
 .thin.unid{color:var(--gold,#c8a55a);border-color:#c8a55a55;cursor:help}
 .c-currency{color:var(--currency)}.c-div{color:var(--div)}.c-unique{color:var(--unique)}.c-gem{color:var(--gem)}.c-magic{color:var(--magic)}.c-rare{color:var(--rare)}.c-normal{color:var(--normal)}
 .ico{display:inline-block;flex:none;width:var(--s,22px);height:var(--s,22px);object-fit:contain;vertical-align:middle}
-.ico.card{object-fit:cover;border-radius:3px;border:1px solid #0ebaff88;background:#0a1c2a}
-.pt>.ico.card{width:118px;height:84px;border-radius:6px}   /* the drawer shows the whole picture */
 .cardglyph{display:inline-block;flex:none;vertical-align:middle;border-radius:2px;background:linear-gradient(150deg,#12496a,#0a1c2a 70%);border:1px solid #0ebaff99;box-shadow:inset 0 0 0 2px #0a1c2a,inset 0 0 0 3px #0ebaff44}
 svg{display:block}
 svg.spark{overflow:visible;cursor:crosshair;touch-action:pan-y}
@@ -208,8 +205,6 @@ body.panel-open{overflow:hidden}
 .nm{display:flex;align-items:center;gap:12px;min-width:0}
 .stk{display:flex;flex:none;padding-right:6px}
 .stk>*{width:30px;height:30px;margin-right:-7px;border-radius:50%;background:#1d1b18;border:1px solid #332d24;padding:3px;object-fit:contain}
-.stk .ico.card{border-radius:4px;padding:0;border-color:#0ebaff88;object-fit:cover}
-.cluster .ico.card{object-fit:cover}
 .stk .cardglyph{border-radius:3px;padding:0}
 .nm b{font:600 19px/1.1 var(--display);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm small{color:var(--mute);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -260,7 +255,7 @@ body.panel-open{overflow:hidden}
 .flist .n{display:flex;align-items:center;gap:12px;min-width:0}
 .flist .n b{font:600 21px/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .flist .stk>*{width:34px;height:34px;padding:3px;margin-right:-8px}
-.flist .few{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;flex:none}
+
 .flist .sp svg{width:100%;height:30px}
 @media (min-width:1700px){
   .split{grid-template-columns:minmax(0,1fr) 760px}
@@ -365,7 +360,7 @@ footer .human b{font-weight:600}
   .flist.since .lr{grid-template-columns:minmax(0,1fr) repeat(4,50px);grid-template-areas:"n n n n n" "sp d1 d3 d7 ds"}
   .flist .lr>.d1,.flist .lr>.d3,.flist .lr>.d7,.flist .lr>.ds{align-self:end}
   .flist .lr>.ds{grid-area:ds}
-  .flist .few{display:none}
+  
   .flist .n b{white-space:normal;font-size:19px}
   .flist .stk>*{width:30px;height:30px}
   .flist .sp svg{max-width:130px}
@@ -377,8 +372,6 @@ footer .human b{font-weight:600}
 .bctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:4px 0 12px}
 .bctl label{display:flex;flex-direction:column;gap:4px}
 .bctl label>span{font-size:12px;color:var(--mute);padding-left:2px}
-.psub{align-self:flex-start}
-.psub button{padding:6px 16px;font-size:13px;min-height:34px}
 .bev .br,.bev .lhead{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr) 104px 150px 150px 150px;gap:18px;align-items:center;padding:12px 18px}
 .bev .br{border-top:1px solid var(--line);cursor:pointer;position:relative;transition:background .12s}
 .bev .lhead+.br{border-top:0}
@@ -404,9 +397,6 @@ footer .human b{font-weight:600}
 .bgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;font-size:13px}
 .bgrid>*>small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
 .bgrid p{margin:2px 0}
-.carry{display:flex;flex-direction:column;gap:4px}
-.carry input{background:var(--card);border:1px solid var(--line2);border-radius:9px;padding:7px 10px;min-height:36px;width:100%}
-.carry input:hover,.carry input:focus{border-color:var(--gold2)}
 @media (max-width:760px){
   .bev .br{grid-template-columns:1fr 1fr;grid-template-areas:none;padding:12px 14px;gap:8px 12px}
   .bev .lhead{display:none}
@@ -495,7 +485,6 @@ th[data-gl],.lhead [data-gl]{cursor:pointer}
 @media (max-width:760px){.guide{padding:14px}}
 /* Flips uses current prices only: no time window to pick */
 body[data-tab="flips"] .wlbl,body[data-tab="flips"] .wseg{display:none}
-body[data-tab="flips"] .winrow::before{content:"Current prices";font-size:12.5px;color:var(--mute)}
 /* Flips on phones: let headers, notes and gem names wrap so every table fits without sideways scrolling */
 @media (max-width:760px){
   #view .flipsec th,#view .flipsec td,#view .flipsec td small{white-space:normal}
@@ -508,11 +497,10 @@ body[data-tab="flips"] .winrow::before{content:"Current prices";font-size:12.5px
 }
 /* ---- Investments tab (js/tabs/invest.js): no time window; league day instead ---- */
 body[data-tab="invest"] .wlbl,body[data-tab="invest"] .wseg,body[data-tab="invest"] .optbtn{display:none}
-body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";font-size:12.5px;color:var(--mute)}
 .igrp{margin:0 0 22px}
 .igrp h2{font:600 21px/1.2 var(--display);margin:0 0 2px;color:var(--fg)}
 .igrp>p{color:var(--mute);font-size:13px;margin:0 0 10px}
-.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 84px 128px 92px 84px 64px 240px;gap:14px;padding:9px 16px}
+.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 84px 110px 94px 240px;gap:14px;padding:9px 16px}
 .ilist .lr{border-top:1px solid var(--line);cursor:pointer;position:relative;transition:background .12s}
 .ilist .lhead+.lr{border-top:0}
 .ilist .lr>*{min-width:0}
@@ -524,10 +512,6 @@ body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";fo
 .inm b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inm small{color:var(--mute);font-size:11.5px}
 .ilist .sp{height:30px}
-.vtag{display:inline-flex;align-items:center;font-size:11.5px;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
-.vtag.hot{color:var(--warn);border-color:#f0b54a55;background:#f0b54a10}
-.vtag.cool{color:var(--up);border-color:#4fd08a44;background:#4fd08a0d}
-.vtag.stale{border-style:dashed}
 .iband{display:block;width:100%;height:auto;overflow:visible}
 .iband.mini{height:30px}
 .iband .b-area{fill:#d4b06a1f;stroke:#d4b06a40;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -547,11 +531,11 @@ body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";fo
 .idet .pstats{margin:4px 0 12px}
 .icredit{border-top:1px solid var(--line);padding-top:12px}
 .icredit a{color:var(--mute)}
-@media (max-width:1399px){.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 80px 124px 88px 80px 60px}.ilist .sp{display:none}}
+@media (max-width:1399px){.ilist .lhead,.ilist .lr{grid-template-columns:minmax(0,1.7fr) 80px 100px 90px}.ilist .sp{display:none}}
 @media (max-width:760px){
-  .ilist .lr{grid-template-columns:minmax(0,1fr) 72px 72px;grid-template-areas:"n n n" "vs now usu";gap:8px;padding:10px 12px}
+  .ilist .lr{grid-template-columns:minmax(0,1fr) 72px 72px;grid-template-areas:"n now usu";gap:8px;padding:10px 12px}
   .ilist .lr>.opt{display:none}
-  .ilist .lr>.vs{grid-area:vs;align-self:end}.ilist .lr>.inow{grid-area:now}.ilist .lr>.iusu{grid-area:usu}
+  .ilist .lr>.inow{grid-area:now}.ilist .lr>.iusu{grid-area:usu}
 }
 
 /* ---- suggestions popup and footer buttons (js/feedback.js) ---- */
@@ -576,3 +560,29 @@ body[data-tab="invest"] .winrow::before{content:"Past leagues, by league day";fo
 #fbstatus.bad{color:var(--down)}
 .fbsend{flex:none;margin-left:auto;border:0;border-radius:999px;padding:9px 22px;font-weight:600;color:#1a1309;background:var(--gold)}
 .fbsend:disabled{opacity:.6;cursor:progress}
+
+/* ---- divination cards (js/divcard.js). 1em = a tenth of a unit of the 440×671 frame, so everything scales with --w ---- */
+.dcard{position:relative;display:inline-block;flex:none;width:var(--w);height:calc(var(--w)*671/440);font-size:calc(var(--w)/44);vertical-align:middle;text-align:left}
+.dcard::after{content:"";position:absolute;inset:0;background:url(divcard.webp) 0 0/100% 100% no-repeat;pointer-events:none}
+.dcard>img{position:absolute;left:6.6%;top:9%;width:88%;height:41%;object-fit:cover}
+.dcard .dn,.dcard .ds,.dcard .dt{position:absolute;z-index:1}
+.dcard .dn{left:13%;right:13%;top:3.1%;height:5.6%;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:500 2.35em/1 var(--display);color:#14120f}
+.dcard .ds{left:8.4%;width:18.6%;top:46.6%;height:5.5%;display:flex;align-items:center;justify-content:center;font:500 2.3em/1 var(--display);color:#d9d4c8}
+.dcard .dt{left:9%;right:8%;top:54%;bottom:5%;display:flex;flex-direction:column;text-align:center}
+.dcard .dr{flex:1;display:flex;flex-direction:column;justify-content:center;font:500 2.35em/1.18 var(--display);color:#7f7f7f;text-wrap:balance}
+.dcard .dr i{font-style:normal}
+.dcard .df{font:500 1.75em/1.22 var(--display);font-style:italic;color:#af6025;white-space:pre-line;text-wrap:balance}
+.dcard .df.long{font-size:1.5em}
+.t-default{color:#7f7f7f}.t-unique{color:#af6025}.t-currency{color:#aa9e82}.t-gem{color:#1ba29b}.t-rare{color:#ffff77}.t-magic,.t-augmented{color:#8888ff}.t-normal,.t-white{color:#c8c8c8}.t-corrupted{color:#d20000}.t-divination{color:#0ebaff}.t-enchanted{color:#b4b4ff}.t-fractured{color:#a29162}.t-vestigial,.t-foulborn{color:#c8a2d8}
+/* icon size: the frame is drawn in CSS (the picture of it turns to mud), with more room for the art */
+.dcard.mini{border-radius:2px;background:linear-gradient(#b3aa98 0 11%,#17181b 11%);box-shadow:0 0 0 1px #5d574b}
+.dcard.mini::after{display:none}
+.dcard.mini>img{left:5%;top:11%;width:90%;height:56%;border-bottom:1px solid #8b8474}
+.stk>.dcard.mini{padding:0;border:0;border-radius:2px;background:linear-gradient(#b3aa98 0 11%,#17181b 11%);width:var(--w);height:calc(var(--w)*671/440);margin-right:-5px}
+.cardpop{position:fixed;z-index:60;pointer-events:none;filter:drop-shadow(0 10px 30px #000)}
+@media (max-width:760px){.pt>.dcard.full{--w:190px!important}}
+
+.why{font-size:12.5px;line-height:1.4;color:#cfc8bb;margin:0}
+.ibtn{margin-left:10px;width:20px;height:20px;padding:0;border-radius:50%;border:1px solid var(--line2);background:none;color:var(--mute);font:600 12px/1 var(--body);vertical-align:3px;cursor:help}
+.ibtn:hover{color:var(--gold);border-color:var(--gold2)}
+@media (max-width:760px){.cluster .dcard.mini{--w:28px!important}}

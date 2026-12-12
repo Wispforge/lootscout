@@ -7,7 +7,6 @@ import { leagueDay, summary, standing, ceiling, band } from "../invest.js";
 import { loadExtra, loadSnapshot } from "../data.js";
 import { esc, pct, icon, rarity } from "../ui.js";
 import { registerPanel, openPanel, wireRows, refreshDetail } from "../detail.js";
-import { gl } from "../glossary.js";
 
 /** What differs per game. recent: the leagues the "usual price" comes from, the last 4 (prices drift up league by
  *  league). sells: the sell days the returns are for (see compute); PoE2's past leagues are shorter, so it sells earlier. */
@@ -59,16 +58,7 @@ function compute(extra) {
 const dv = x => x == null ? "–" : x >= 100 ? Math.round(x).toLocaleString("en-US") : x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2);
 const nameOf = it => `<span class="c-${rarity(it.c)}">${esc(it.n)}</span>`;
 const ico = (it, s) => icon(it.row || {}, it.c, s);
-const upOf = s => s?.n ? `${Math.round(s.hit * s.n)} of ${s.n}` : "–";
 const byId = id => D.items.find(i => i.id === id);
-
-/** "2.1× usual" / "+40% vs usual" tag against the usual price on this league day (last 4 leagues). */
-function standTag(it) {
-  if (!it.stand) return `<span class="vtag stale"${gl("usual")}>${it.now == null ? "no price yet" : "no usual price"}</span>`;
-  const d = it.stand.diff, txt = d >= 1 ? `${(d + 1).toFixed(1)}× usual` : `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d * 100))}% vs usual`;
-  if (it.now >= (it.ceil ?? Infinity)) return `<span class="vtag hot"${gl("ceiling")} tabindex="0">past its day-${C().sell} high</span>`;
-  return `<span class="vtag${d > .25 ? " hot" : d < -.15 ? " cool" : ""}"${gl("usual")} tabindex="0">${Math.abs(d) <= .15 ? "about usual" : txt}</span>`;
-}
 
 /** Band chart: the last 4 leagues' lowest-to-highest price by league day, their middle (dashed), this league on top. */
 function bandSvg(it, { w = 640, h = 220, compact = false, path = [] } = {}) {
@@ -95,20 +85,18 @@ function bandSvg(it, { w = 640, h = 220, compact = false, path = [] } = {}) {
 function row(it) {
   const s = it.role === "early" ? it.early : it.st;
   return `<div class="lr ir" data-row="invest:${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.n)}: open its chart">
-    <span class="n">${ico(it, 30)}<span class="inm"><b class="c-${rarity(it.c)}">${esc(it.n)}</b><small>${it.ex ? "currency exchange" : "listed for sale"}</small></span></span>
+    <span class="n">${ico(it, 30)}<span class="inm"><b class="c-${rarity(it.c)}">${esc(it.n)}</b></span></span>
     <span class="r inow" data-l="Now" data-v="${it.now ?? ""}">${it.now != null ? dv(it.now) + " div" : '<span class="mute">–</span>'}</span>
-    <span class="vs" data-v="${it.stand?.diff ?? ""}">${standTag(it)}</span>
     <span class="r iusu" data-l="Usually" data-v="${s?.med ?? ""}">${pct(s?.med)}</span>
     <span class="r opt" data-v="${s?.low ?? ""}">${pct(s?.low)}</span>
-    <span class="r opt" data-v="${s?.n ? s.hit : ""}">${upOf(s)}</span>
     <span class="sp opt">${bandSvg(it, { w: 240, h: 30, compact: true })}</span></div>`;
 }
 
-function group(role, title, sub) {
+function group(role, title) {
   const its = D.items.filter(i => i.role === role); if (!its.length) return "";
   const span = role === "early" ? "Day 3 → 30" : `Day ${D.day} → ${C().sell}`;
-  return `<section class="igrp"><h2>${title}</h2><p>${sub}</p>
-  <div class="list ilist" data-sort-id="invest-${role}"><div class="lhead"><span>Item</span><span class="r">Now</span><span${gl("usual")}>Against usual today</span><span class="r"${gl("vsdiv")}>${span}</span><span class="r opt"${gl("badleague")}>Bad league</span><span class="r opt"${gl("rosein")}>Rose in</span><span class="opt"${gl("band")}>Usual path</span></div>
+  return `<section class="igrp"><h2>${title}</h2>
+  <div class="list ilist" data-sort-id="invest-${role}"><div class="lhead"><span>Item</span><span class="r">Now</span><span class="r">${span}</span><span class="r opt">Bad league</span><span class="opt">Usual path</span></div>
   ${its.map(row).join("")}</div></section>`;
 }
 
@@ -121,12 +109,12 @@ const TAB = {
     if (!D || D.key !== keyOf()) D = compute(poe2() ? null : D?.extra);
     if (D.day == null) return `<p class="note">This league's start date is not known yet (LEAGUE_START in js/games.js), so league days can't be counted.</p>`;
     return `<div class="fmain invest">
-    ${poe2() ? `<p class="lead">Based on only <b>${C().names.length} past leagues</b> (one of them a short event), so treat this as a hint. As a check, items were picked from all leagues but one and tried on that one: about 8 in 10 rose, against 7 in 10 for any item. The huge early gains start from tiny launch prices with few for sale, and 1.0 changed a lot.</p>` : ""}
+    ${poe2() ? `<p class="small mute">From ${C().names.length} past leagues.</p>` : ""}
     
-      ${group("hold", "Hold through the league", `Usually rise into the second half of a league. "Usually" and "Bad league" are for buying today and selling on day ${C().sell}.`)}
-      ${group("early", "Buy early only", "Worth it bought in the first days and sold by about day 40. Late buyers usually lose.")}
-      ${group("sell", "Sell early", "Usually worth most in the first weeks, then lose value against divines. If you have one, history says sell.")}
-    <p class="small mute icredit">${poe2() ? `Past leagues: daily currency-exchange prices from <a href="https://poe.ninja/poe2" target="_blank" rel="noopener">poe.ninja</a>, turned into divines. In-game currency only: this is not real-money advice.</p></div>` : `Past leagues: <a href="https://poe.ninja/poe1/data" target="_blank" rel="noopener">poe.ninja data dumps</a>, used under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> (daily prices, cleaned and turned into divines; the result is shared under the same licence). Prices are what sellers asked, not sales. In-game currency only: this is not real-money advice.</p></div>`}`;
+      ${group("hold", "Hold through the league")}
+      ${group("early", "Buy early only")}
+      ${group("sell", "Sell early")}
+    <p class="small mute icredit">Past leagues: <a href="https://poe.ninja/poe${poe2() ? "2" : "1/data"}" target="_blank" rel="noopener">poe.ninja</a>${poe2() ? "" : `, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>`}</p></div>`;
   },
   mount(root) {
     ensure(root);
@@ -158,21 +146,14 @@ async function loadPaths() {
 
 function detail(it, path) {
   const s = it.role === "early" ? it.early : it.st, span = it.role === "early" ? "Day 3 → 30" : `Day ${D.day} → ${C().sell}`;
-  const st = it.stand;
   return `<div class="detail idet">
-    ${st ? `<p class="ilead">${esc(it.n)} costs ${dv(it.now)} div on day ${D.day}. In the last 4 leagues it cost ${dv(st.usual)} div on this day, so it is ${st.diff >= 1 ? (st.diff + 1).toFixed(1) + " times" : Math.abs(st.diff) <= .015 ? "right at" : Math.round(Math.abs(st.diff) * 100) + "% " + (st.diff > 0 ? "over" : "under")} its usual price.</p>` : it.now == null ? `<p class="ilead">No price this league yet.</p>` : ""}
+    ${it.now == null ? `<p class="ilead">No price this league yet.</p>` : ""}
     ${bandSvg(it, { path })}
     <div class="ilegend"><span><i class="l-area"></i>last 4 leagues, lowest to highest</span><span><i class="l-med"></i>their middle</span><span><i class="l-cur"></i>this league</span>${D.day < C().sell ? `<span><i class="l-hold"></i>day ${D.day} to day ${C().sell}</span>` : ""}</div>
     <div class="pstats">
-      <div><small${gl("vsdiv")}>${span}, usually</small>${pct(s?.med)}</div>
-      <div><small${gl("badleague")}>In a bad league</small>${pct(s?.low)}</div>
+      <div><small>${span}, usually</small>${pct(s?.med)}</div>
       <div><small>Worst league</small>${pct(s?.worst)}</div>
-      <div><small${gl("rosein")}>Rose in</small><b>${upOf(s)}</b><span class="mute small"> leagues</span></div>
-      <div><small>Same, in ${M().name}</small>${pct(s?.medC)}</div>
       <div><small>Usual peak</small><b>${s?.peak != null ? "day " + s.peak : "–"}</b></div>
-      <div><small${gl("ceiling")}>Highest day-${C().sell} price, last 4</small><b>${it.ceil != null ? dv(it.ceil) + " div" : "–"}</b></div>
-      <div><small>Price now</small><b>${it.row ? dv(it.now) + " div" : "–"}</b>${it.row ? `<span class="mute small"> ${M().base(it.row.p)}</span>` : ""}</div>
-      <div><small>${it.ex ? "Traded now" : "Listed now"}</small><b>${it.row ? (it.ex ? M().base(it.row.v) : it.row.v) : "–"}</b></div>
     </div>
     ${s?.trades?.length ? `<h4 class="sub">League by league</h4><div class="tbl"><table><thead><tr><th>League</th><th>${it.role === "early" ? "Day 3" : "Day " + D.day}</th><th>Day ${it.role === "early" ? 30 : C().sell}</th><th>In divines</th><th>In ${M().name}</th></tr></thead><tbody>${s.trades.map(t => `<tr><td style="text-align:left">${esc(t.league)}</td><td>${dv(t.buy)} div</td><td>${dv(t.sell)} div</td><td>${pct(t.rd)}</td><td>${pct(t.rc)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${(it.notes || []).map(n => `<p class="small mute">${esc(n)}</p>`).join("")}

@@ -1,10 +1,10 @@
 // Formatting and shared HTML: changes, icons, name colours, sparklines, supply tags, item table.
 import { state, M } from "./state.js";
-import { changes, liquid, isStash, sinceChange, supply } from "./metrics.js";
+import { changes, isStash, sinceChange, supply } from "./metrics.js";
 import { agoText } from "./timeline.js";
-import { gl } from "./glossary.js";
 import { ICON_EXT } from "./config.js";
 import { num } from "./money.js";
+import { miniCard } from "./divcard.js";
 
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -16,7 +16,7 @@ const WORD = { up: "up", down: "down", flat: "about flat" };
 /** Percentage change: colour plus an arrow, never colour alone. */
 export const pct = v => {
   if (v == null) return '<span class="chg flat">–</span>';
-  const d = dir(v), t = (v * 100).toFixed(Math.abs(v) < .1 ? 1 : 0);
+  const d = dir(v), t = Math.abs(v) >= 10 ? Math.round(v * 100).toLocaleString("en-US") : (v * 100).toFixed(Math.abs(v) < .1 ? 1 : 0);
   return `<span class="chg ${d}"><i aria-hidden="true">${ARROW[d]}</i><span class="sr">${WORD[d]} </span>${+t === 0 ? "0.0" : (v > 0 ? "+" : "") + t.replace("-", "−")}%</span>`;
 };
 export { num };
@@ -37,10 +37,10 @@ export const rarity = c => c === "DivinationCard" ? "div" : c === "SkillGem" || 
   : /Map$/.test(c) ? "magic" : c === "Beast" ? "rare" : c === "BaseType" || c === "ClusterJewel" ? "normal" : "currency";
 export const itemName = (c, it) => `<span class="c-${rarity(c)}">${esc(it.n)}</span>`;
 
-/** Cached icon. Divination cards show their in-game picture (scripts/cards.mjs) in a small card frame, or a plain
- *  card glyph when it isn't known. */
+/** Cached icon. Divination cards are small in-game cards (js/divcard.js), or a plain card glyph
+ *  when the picture isn't known. */
 export const icon = (it, c, size = 22) => it.i && c === "DivinationCard"
-  ? `<img class="ico card" src="icons/${esc(it.i)}.${ICON_EXT}" alt="" loading="lazy" style="--s:${size}px">`
+  ? miniCard(it, Math.round(size * 1.3))
   : it.i ? `<img class="ico" src="icons/${esc(it.i)}.${ICON_EXT}" alt="" loading="lazy" width="${size}" height="${size}" style="--s:${size}px">`
   : c === "DivinationCard" ? `<span class="cardglyph" style="width:${Math.round(size * .7)}px;height:${size}px"></span>`
   : `<span class="ico" style="--s:${size}px"></span>`;
@@ -107,7 +107,6 @@ export const supplyPct = ch => {
   const d = dir(ch);
   return `<span class="sup ${d}" title="Listings ${ch < 0 ? "down" : "up"} ${Math.abs(Math.round(ch * 100))}%"><i aria-hidden="true">${ARROW[d]}</i><span class="sr">listings ${WORD[d]} </span>${ch > 0 ? "+" : ""}${String(Math.round(ch * 100)).replace("-", "−")}%</span>`;
 };
-export const tightTag = sp => sp?.tight ? `<span class="tight" data-tip="Listings fell ${Math.round(-sp.ch * 100)}% over ${sp.span} h while the price held. Supply often dries up before a price rises." tabindex="0">fewer for sale</span>` : "";
 /** Item name as a button that opens its detail panel. */
 export const itemLink = (c, it) => `<button type="button" class="lnk" data-item="${esc(c + "|" + it.id)}">${itemName(c, it)}</button>`;
 
@@ -120,8 +119,8 @@ export function itemRows(list, sortId) {
   const since = !!state.compare, L = state.tl.labels;
   return `<div class="tbl"><table${sortId ? ` data-sort-id="${esc(sortId)}"` : ""}><thead><tr><th>Item</th><th class="opt">Price</th><th class="opt">Traded / listed</th><th><span class="lw">Last </span>${L.short}</th><th><span class="lw">Last </span>${L.mid}</th><th><span class="lw">Last </span>${L.long}</th>${since ? `<th>Since then</th>` : ""}<th class="opt chc">Chart, ${L.long}</th></tr></thead><tbody>${list.map(x => {
     const ch = x.s ? changes(x.s) : {};
-    const thin = !liquid(x.it, x.c), sp = supply(x.c, x.it);
+    const sp = supply(x.c, x.it);
     const key = esc(x.c + "|" + x.it.id);
-    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${thin ? '<span class="thin">rarely traded</span>' : ""}${tightTag(sp)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : M().base(x.it.v || 0)}</td><td>${pct(ch.short)}${amt(x.s, "short")}</td><td>${pct(ch.mid)}${amt(x.s, "mid")}</td><td>${pct(ch.long)}${amt(x.s, "long")}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt chc">${spark(x.s, x.it.n, 220, 30, undefined, true)}</td></tr>`;
+    return `<tr class="go" data-item="${key}" data-row="${key}"><td class="item"><span>${icon(x.it, x.c, 28)}<span>${itemLink(x.c, x.it)}${unidTag(x.it)}<small class="mp">${price(x.it.p)}</small></span></span></td><td class="opt">${price(x.it.p)}</td><td class="opt">${isStash(x.c) ? `${Math.round(x.it.v)} listed${sp?.ch != null ? " " + supplyPct(sp.ch) : ""}` : M().base(x.it.v || 0)}</td><td>${pct(ch.short)}${amt(x.s, "short")}</td><td>${pct(ch.mid)}${amt(x.s, "mid")}</td><td>${pct(ch.long)}${amt(x.s, "long")}</td>${since ? `<td>${pct(sinceChange(x.c, x.it))}</td>` : ""}<td class="opt chc">${spark(x.s, x.it.n, 220, 30, undefined, true)}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }

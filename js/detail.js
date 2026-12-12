@@ -1,9 +1,9 @@
 // Item / farm detail drawer with the price chart. Opened by data-item / data-farm clicks (app.js).
 import { state, G, M } from "./state.js";
-import { basket, adjusted, changes, supply, isStash, liquid, byId, divSeries, find } from "./metrics.js";
+import { basket, adjusted, changes, supply, isStash, byId, divSeries, find } from "./metrics.js";
 import { priceSeries, volSeries, agoText, fmtTime, longH } from "./timeline.js";
-import { $, esc, pct, num, price, amt, icon, itemName, itemRows, supplyPct, tightTag } from "./ui.js";
-import { gl } from "./glossary.js";
+import { $, esc, pct, num, price, amt, icon, itemName, itemRows, supplyPct } from "./ui.js";
+import { fullCard } from "./divcard.js";
 import { reportLink } from "./feedback.js";
 
 let cur = null, back = null, cunit = "c", lastFocus = null, chartData = null;
@@ -142,7 +142,7 @@ function show() {
   $("panel").querySelector(".x")?.focus({ preventScroll: true });
 }
 
-function stat(label, html, key) { return `<div><small${key ? gl(key) : ""}>${label}</small>${html}</div>`; }
+function stat(label, html, key) { return `<div><small>${label}</small>${html}</div>`; }
 
 function render() {
   const tl = state.tl, L = tl.labels, body = host();
@@ -168,14 +168,10 @@ function render() {
     vol = volSeries(cur.c, it);
     volLabel = isStash(cur.c) ? "Listings" : `Traded (${M().name})`;
     valFmt = v => cunit === "div" ? (v >= 10 ? num(v) : v.toPrecision(3)) + " div" : M().base(v);
-    head = `<div class="pt">${icon(it, cur.c, cur.c === "DivinationCard" && it.i ? 84 : 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(G().LABEL[cur.c] || cur.c)}${liquid(it, cur.c) ? "" : ' · <span class="thin">rarely traded</span>'}${tightTag(sp)}</p></div></div>`;
+    head = `<div class="pt">${cur.c === "DivinationCard" && it.i ? fullCard(it, 230) : icon(it, cur.c, 44)}<div><h2 id="ptitle">${itemName(cur.c, it)}</h2><p class="small mute">${esc(G().LABEL[cur.c] || cur.c)}</p></div></div>`;
     stats = stat("Price now", `<b>${price(it.p)}</b><span class="mute small"> ${it.p >= state.snap.div ? M().base(it.p) : (it.p / state.snap.div).toPrecision(2) + " div"}</span>`)
       + stat(isStash(cur.c) ? "Listed now" : "Traded now", `<b>${isStash(cur.c) ? Math.round(it.v) : M().base(it.v || 0)}</b>`)
-      + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long")
-      + stat("For sale", sp ? (sp.ch != null ? `${supplyPct(sp.ch)} <span class="mute small">over ${sp.span} h</span>` : '<span class="mute small">needs hourly history</span>') : '<span class="mute small">no listing counts</span>', "supply");
-    below = `<p class="small mute">${isStash(cur.c)
-      ? "For sale is the change in listings: when listings fall while the price holds, the price often follows."
-      : "Currency-exchange items have no listing counts on poe.ninja, so there is no for-sale figure; the bars show " + M().name + " traded."}</p>`;
+      + stat("Last " + L.short, pct(ch.short) + amt(s, "short"), "short") + stat("Last " + L.mid, pct(ch.mid) + amt(s, "mid"), "mid") + stat("Last " + L.long, pct(ch.long) + amt(s, "long"), "long") + (sp?.ch != null ? stat("For sale", `${supplyPct(sp.ch)} <span class="mute small">over ${sp.span} h</span>`) : "");
   } else {
     const f = G().FARMS.find(x => x.name === cur.name);
     if (!f) { if (where === "drawer") closeDetail(); else body.innerHTML = ""; return; }
@@ -187,15 +183,11 @@ function render() {
     volLabel = ex.length ? `Traded (${M().name})` : "Listings";
     vol = tl.pts.map((_, i) => { let t = 0, any = false; for (const x of pool) { const v = volSeries(x.c, x.it)[i]; if (v != null) { t += v; any = true; } } return any ? t : null; });
     valFmt = v => v.toFixed(1);
-    head = `<div class="pt"><div><h2 id="ptitle" class="fname">${esc(f.name)}</h2><p class="small mute">${r.used.length} priced drop${r.used.length === 1 ? "" : "s"} counted</p></div></div>`;
-    stats = stat("Trend", pct(r.score), "momentum") + stat("Last " + L.short, pct(r.short), "short") + stat("Last " + L.mid, pct(r.mid), "mid") + stat("Last " + L.long, pct(r.long), "long")
-      + stat("Drops rising", `<b>${Math.round(r.breadth * 100)}%</b><span class="mute small"> of drops</span>`, "breadth")
-      + stat("For sale", r.supply != null ? `${supplyPct(r.supply)} <span class="mute small">over ${r.supplySpan} h</span>` : `<span class="mute small">${r.supplyShare > 0 ? "needs hourly history" : "no listing counts"}</span>`, "supply");
+    head = `<div class="pt"><div><h2 id="ptitle" class="fname">${esc(f.name)}</h2></div></div>`;
+    stats = stat("Last " + L.short, pct(r.short), "short") + stat("Last " + L.mid, pct(r.mid), "mid") + stat("Last " + L.long, pct(r.long), "long") + (r.supply != null ? stat("For sale", `${supplyPct(r.supply)} <span class="mute small">over ${r.supplySpan} h</span>`) : "");
     const top = [...r.used].sort((a, b) => b.w - a.w).slice(0, 15), e = f.inputs && entry(f.inputs);
-    const mover = [...r.used].sort((a, b) => b.ch.mid - a.ch.mid)[0];
-    below = `${e ? `<p class="small">Entry per unit: <strong>${price(e.sum)}</strong>. ${e.text}</p>` : ""}${mover ? `<p class="small">Biggest riser over ${L.mid}: ${itemName(mover.c, mover.it)} ${pct(mover.ch.mid)}</p>` : ""}${r.since != null ? `<p class="small">Since then: ${pct(r.since)}</p>` : ""}
-      <div class="eyebrow"><span${gl("weight")}>Biggest drops</span> <span class="mute">${top.length} of ${r.used.length}, by how much they trade</span></div>${itemRows(top)}
-      <p class="small mute">Chart: value of the farm's drops, start = 100.${r.supply != null ? ` For sale is the listing change of its listed drops (${Math.round(r.supplyShare * 100)}% of the farm's weight).` : ""}</p>${f.note ? `<p class="small mute">${esc(f.note)}</p>` : ""}`;
+    below = `${e ? `<p class="small">Entry per unit: <strong>${price(e.sum)}</strong>. ${e.text}</p>` : ""}${r.since != null ? `<p class="small">Since then: ${pct(r.since)}</p>` : ""}
+      <div class="eyebrow"><span>Biggest drops</span> </div>${itemRows(top)}`;
   }
 
   const unitLabel = cur.type === "farm" ? (cunit === "div" ? "Index in divines" : "Index in " + M().name) : null;
