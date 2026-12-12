@@ -51,39 +51,45 @@ export const FARMS = [
 ];
 
 /* ======================= Path of Exile 2 (exalted) ======================= */
-// poe.ninja's PoE2 type names, read from its economy pages' requests (2026-12-09). Waystones are not on
-// poe.ninja for PoE2. Re-check at every major patch: types get renamed or added.
-export const EX2 = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium"];
-export const ST2 = ["PrecursorTablets"];
+// poe.ninja's PoE2 type names, read from its economy pages' requests (2026-12-09), re-checked on 1.0 (2026-12-12).
+// Forgemarks (1.0 league reforging materials) answers on the API but was not in poe.ninja's menu yet. Waystones
+// are not on poe.ninja for PoE2. Re-check at every major patch: types get renamed or added.
+export const EX2 = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"];
+export const ST2 = ["PrecursorTablets", "UniqueTablets"];
 export const CORE2 = [...EX2, ...ST2];
-export const LABEL2 = { Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal bones", UncutGems: "Uncut gems", LineageSupportGems: "Lineage gems", Essences: "Essences", SoulCores: "Soul cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition", Delirium: "Liquid emotions", Breach: "Catalysts", Verisium: "Verisium", PrecursorTablets: "Precursor tablets", UniqueWeapons: "Unique weapons", UniqueArmours: "Unique armours", UniqueAccessories: "Unique accessories", UniqueJewels: "Unique jewels", UniqueFlasks: "Unique flasks" };
+export const LABEL2 = { Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal bones", UncutGems: "Uncut gems", LineageSupportGems: "Lineage gems", Essences: "Essences", SoulCores: "Soul cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition", Delirium: "Liquid emotions", Breach: "Catalysts", Verisium: "Verisium", Forgemarks: "Forgemarks", PrecursorTablets: "Precursor tablets", UniqueTablets: "Unique tablets", UniqueWeapons: "Unique weapons", UniqueArmours: "Unique armours", UniqueAccessories: "Unique accessories", UniqueJewels: "Unique jewels", UniqueFlasks: "Unique flasks" };
 /** Fetched for the Bosses and Investments tabs only: just the rows they name are kept (latest.json "boss"). */
 export const BOSS2 = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueJewels", "UniqueFlasks"];
 /** Launch time per poe.ninja slug (GGG's league API does not list PoE2 leagues; see CLAUDE.md). */
 export const LEAGUE_START2 = {
   conquerorsofwraeclast: "2026-12-11T19:00:00Z",   // 1.0: launch time per GGG's FAQ as quoted by news sites; slug from poe.ninja
 };
-/* PoE2 drop lists, editorial (Dec 2026). Each farm is mostly one poe.ninja mechanic group, split by regex only
- * where a group mixes mechanics. Sources: poe.ninja's PoE2 economy groups (what it files under each mechanic),
- * poe2wiki "Tablet"/"List of tablets" (Breach, Delirium, Expedition, Ritual and Abyss tablets add that
- * encounter to maps), poe2wiki "Idol". Precursor tablets are the entry for the map mechanics, but their
- * poe.ninja names could not be seen before the 1.0 league (Standard has no stash data): add them as
- * `inputs` on launch day. Anything not sourced is market-only, said in its note. */
+/* PoE2 drop lists, editorial (Dec 2026, revised for 1.0 on 2026-12-12). Each farm is mostly one poe.ninja group,
+ * split by regex where a group mixes mechanics. Where poe.ninja's group and GGG's trade-site group differ, GGG's
+ * wins (pathofexile.com/api/trade2/data/static, 2026-12-12): sagas, Emergent runes and Carved idols are Expedition;
+ * omens and An Audience with the King are Ritual; soul cores and the Vaal orbs, infusers and Orbs of Sacrifice are
+ * "Vaal". Tablets (poe2wiki "List of tablets", Fextralife "Temple Tablet"): Breach, Delirium, Expedition, Ritual and
+ * Abyss tablets add that encounter to maps, Temple tablets add Vaal beacons. Forgemarks: 1.0 league reforging
+ * materials from castle treasuries (pathofexile.gg and games.gg 1.0 reforging guides). Anything not sourced is
+ * market-only, said in its note. */
+const VAAL = /^Vaal (?!Orb$)|Orb of Sacrifice|Orb of Extraction|Architect's Orb|Crystallised Corruption|Core Destabiliser|Thesis$|Vaal Siphoner|Ancient Infuser/;
 export const FARMS2 = [
   F("Breach", [["Breach", /./]], { inputs: [["PrecursorTablets", "Breach Tablet", 1]], note: "Catalysts, Breach splinters and Breachstones (poe.ninja's Breach group)." }),
   F("Delirium", [["Delirium", /./], ["Fragments", /^Simulacrum/]], { inputs: [["PrecursorTablets", "Delirium Tablet", 1]], note: "Liquid emotions plus Simulacrum and its splinters." }),
-  F("Ritual", [["Ritual", /./]], { inputs: [["PrecursorTablets", "Ritual Tablet", 1]], note: "Omens and An Audience with the King (poe.ninja's Ritual group)." }),
-  F("Expedition", [["Expedition", /./]], { note: "poe.ninja's Expedition group: logbooks, fluxes and sagas. Which encounter drops each flux and saga was not checked." }),
-  F("Abyss", [["Abyss", /./]], { inputs: [["PrecursorTablets", "Abyss Tablet", 1]], note: "Abyssal bones (poe.ninja's Abyss group)." }),
+  F("Ritual", [["Ritual", /^Omen /], ["Fragments", /^An Audience with the King$/]], { inputs: [["PrecursorTablets", "Ritual Tablet", 1]], note: "Omens and An Audience with the King." }),
+  F("Expedition", [["Expedition", /./], ["Ritual", /Saga$/], ["Runes", /^Emergent /], ["Idols", /^Carved /]], { inputs: [["PrecursorTablets", "Expedition Tablet", 1]], note: "Logbooks, fluxes, sagas, Emergent runes and Carved idols (GGG's Expedition group)." }),
+  F("Abyss", [["Abyss", /./]], { inputs: [["PrecursorTablets", "Abyss Tablet", 1]], note: "Abyssal bones and gazes (poe.ninja's Abyss group)." }),
+  F("Vaal temple", [["SoulCores", /./], ["Currency", VAAL]], { inputs: [["PrecursorTablets", "Temple Tablet", 1]], note: "Soul cores and Vaal currency (GGG's Vaal group). Temple tablets add Vaal beacons to maps." }),
+  F("Castle treasuries (Forgemarks)", [["Forgemarks", /./]], { note: "1.0 league: irons, hides, golds and Bloodvials used to reforge. Guides disagree on whether Bloodvials come from castles or endgame bosses." }),
   F("Essences", [["Essences", /./]], { note: "All essences." }),
-  F("Soul cores", [["SoulCores", /./]], { note: "Market only: soul cores as a whole; where each comes from was not checked." }),
-  F("Boss fragments", [["Fragments", /^(?!Simulacrum)/]], { note: "Market only: every fragment except Simulacrum (pinnacle and boss entry items, Reliquary Keys, Fates). Which boss each opens was not checked." }),
-  F("Runes", [["Runes", /./]], { note: "Market only." }),
+  F("Boss fragments", [["Fragments", /^(?!Simulacrum|An Audience with the King$)/]], { note: "Market only: every fragment except Simulacrum and the Audience (pinnacle and boss entry items, Reliquary Keys, Fates). Which boss each opens was not checked." }),
+  F("Runes", [["Runes", /^(?!Emergent )/]], { note: "Market only." }),
   F("Uncut gems", [["UncutGems", /./]], { note: "Market only." }),
   F("Lineage gems", [["LineageSupportGems", /./]], { note: "Market only." }),
-  F("Idols", [["Idols", /./]], { note: "Market only. poe2wiki: they drop from monsters possessed by Azmerian wisps; not checked for 1.0." }),
+  F("Idols", [["Idols", /^(?!Carved )/]], { note: "Market only. GGG's trade site files most of them under Ritual; where they drop was not checked for 1.0." }),
   F("Verisium", [["Verisium", /./]], { note: "Market only: alloys, ores and crests of the Runes of Aldur (Remnant) mechanic, per patch 0.5 notes; not checked for 1.0." }),
-  F("Rare currency", [["Currency", /^(Perfect|Greater) |Mirror|Fracturing|Hinekora|Orb of Sacrifice|Infuser|Architect|Core Destabiliser|Crystallised Corruption/]], { note: "Market only: the pricier orbs, any source." }),
+  F("Unique tablets", [["UniqueTablets", /./]], { note: "Market only." }),
+  F("Rare currency", [["Currency", /^(Perfect|Greater) |Mirror|Fracturing|Hinekora/]], { note: "Market only: the pricier orbs, any source (Vaal ones are under Vaal temple)." }),
 ];
 
 /* ======================= Shared ======================= */

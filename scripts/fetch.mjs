@@ -300,6 +300,9 @@ export function poe2Rates(core) {
   return { rate, scale, chaosPerDiv: r.chaos / r.divine };
 }
 
+/** An empty category answers with an empty core (no rates): fall back to the Currency rates then. */
+const hasRates = core => !!core?.primary && Object.keys(core.rates || {}).length > 0;
+
 /** A stash line's price in exalted. Seen on an old league (Dec 2026): primaryValue, in the primary currency;
  *  the others are a fallback. */
 let stashField = null;
@@ -342,7 +345,9 @@ async function poe2() {
       let list;
       if (kind === "exchange") list = parseExchange(j, scale);
       else {
-        list = parseStash({ lines: (j.lines || []).map(l => ({ ...l, chaosValue: stashExalted(l, rate, chaosPerDiv, scale) })) }, true);
+        // stash pages carry their own core (primary exalted on 1.0, divine on the Currency exchange): use it
+        const r = hasRates(j.core) ? poe2Rates(j.core) : { rate, scale, chaosPerDiv };
+        list = parseStash({ lines: (j.lines || []).map(l => ({ ...l, chaosValue: stashExalted(l, r.rate, r.chaosPerDiv, r.scale) })) }, true);
       }
       if (list.length) cats[t] = list;
       console.log(`  ${t}: ${list.length}`);
@@ -362,7 +367,7 @@ async function poe2() {
     try {
       if (Date.now() > deadline) throw new Error("PoE2 time budget used up");
       const j = await getJson(`${P2.api}/economy/stash/current/item/overview?league=${L}&type=${t}`, 2);
-      const r = j.core ? poe2Rates(j.core) : { rate, scale, chaosPerDiv }, best = new Map();
+      const r = hasRates(j.core) ? poe2Rates(j.core) : { rate, scale, chaosPerDiv }, best = new Map();
       for (const l of j.lines || []) {
         const p = stashExalted(l, r.rate, r.chaosPerDiv, r.scale), v = l.listingCount || 0;
         if (!named.has(l.name) || !(p > 0)) continue;

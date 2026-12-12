@@ -1,10 +1,10 @@
 // PoE2 recipes for the Flips tab: what combines into what. Pure (no DOM, no state), so tests can import it.
 // Source: PoE2DB's game-data pages (Reforging Bench "Forge recipe" table, and each shard's and splinter's own
-// text), read 2026-12-11; the 1.0 patch notes rename the bench to Forgemaster's Bench and change no recipe here.
+// text), read 2026-12-11 (Tempered runes dropped 2026-12-12: not in GGG's 1.0 trade data); the 1.0 patch notes rename the bench to Forgemaster's Bench and change no recipe here.
 // Left out on purpose: reforges with a random result (soul cores, catalysts: the odds are not known), anything that
 // needs an item we don't price (Aldur's Legacy + a unique, waystones), and Breach splinters (they make a Revelatory
 // Wombgift, not a Breachstone). Perfect runes and essences cannot be reforged up to.
-const RUNES = ["Desert", "Glacial", "Storm", "Iron", "Body", "Mind", "Rebirth", "Inspiration", "Stone", "Vision", "Robust", "Adept", "Resolve", "Tempered", "Ward", "Charging"];
+const RUNES = ["Desert", "Glacial", "Storm", "Iron", "Body", "Mind", "Rebirth", "Inspiration", "Stone", "Vision", "Robust", "Adept", "Resolve", "Ward", "Charging"];
 const ESSENCES = ["the Body", "the Mind", "Enhancement", "Abrasion", "Flames", "Ice", "Electricity", "Ruin", "Battle", "Sorcery", "Haste", "the Infinite", "Seeking", "Insulation", "Thawing", "Grounding", "Alacrity", "Opulence", "Command"];
 const EMOTIONS = ["Diluted Liquid Ire", "Diluted Liquid Guilt", "Diluted Liquid Greed", "Liquid Paranoia", "Liquid Envy", "Liquid Disgust", "Liquid Despair", "Concentrated Liquid Fear", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation"];
 

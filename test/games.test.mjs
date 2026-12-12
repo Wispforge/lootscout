@@ -57,7 +57,7 @@ test("PoE2 recipes: three of a tier make the next, nothing makes a Perfect rune 
   const all = Object.values(RECIPES2).flat();
   assert.deepEqual(RECIPES2.rune.slice(0, 2), [[[["Lesser Desert Rune", 3]], "Desert Rune"], [[["Desert Rune", 3]], "Greater Desert Rune"]]);
   assert.deepEqual(RECIPES2.emotion.at(-1), [[["Concentrated Liquid Suffering", 3]], "Concentrated Liquid Isolation"]);
-  assert.equal(RECIPES2.rune.length, 32);
+  assert.equal(RECIPES2.rune.length, 30);   // 15 rune kinds × 2 steps (Tempered gone in 1.0)
   assert.equal(RECIPES2.essence.length, 38);
   assert.ok(!all.some(([, out]) => /^Perfect /.test(out)));
 });
